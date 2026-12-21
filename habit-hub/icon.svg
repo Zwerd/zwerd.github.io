@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="מרכז ההתמדה">
+  <rect width="512" height="512" rx="96" fill="#0b1120"/>
+  <rect x="40" y="40" width="432" height="432" rx="80" fill="#151e32" stroke="#f59e0b" stroke-width="16"/>
+  <path d="M256 112 L348 246 H308 L358 368 L256 410 L154 368 L204 246 H164 Z" fill="#f59e0b"/>
+  <path d="M256 204 L298 286 H278 L308 358 L256 390 L204 358 L234 286 H214 Z" fill="#fbbf24"/>
+</svg>

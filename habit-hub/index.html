@@ -2,9 +2,15 @@
 <html lang="he" dir="rtl">
 <head>
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>חדר הפיקוד האישי</title>
   <style>
     :root {
@@ -30,7 +36,7 @@
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 16px 14px 96px;
+      padding: 16px 14px 120px;
       transition: background 0.3s ease;
     }
     .wrap { max-width: 560px; margin: 0 auto; }
@@ -40,6 +46,7 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 12px;
+      gap: 8px;
     }
     header h1 { font-size: 1.25rem; margin: 0; letter-spacing: -0.3px; }
     .backup-trigger {
@@ -47,10 +54,11 @@
       color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 6px 10px;
+      padding: 10px 12px;
       font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
+      min-height: 44px;
     }
 
     .quote-card {
@@ -77,6 +85,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
     .sub { color: var(--muted); font-size: 0.84rem; margin: 0 0 14px; }
 
@@ -142,6 +151,7 @@
       font-weight: 700;
       font-size: 0.95rem;
       cursor: pointer;
+      min-height: 44px;
       transition: transform 0.1s ease, opacity 0.2s ease;
     }
     button:active { transform: scale(0.97); }
@@ -161,8 +171,19 @@
       color: var(--text);
       border: 1px solid var(--border);
     }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fecaca;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+    .btn-tiny {
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
 
-    input, textarea {
+    input, textarea, select {
       width: 100%;
       background: var(--card-2);
       color: var(--text);
@@ -171,8 +192,9 @@
       padding: 10px 12px;
       font: inherit;
       font-size: 0.92rem;
+      min-height: 44px;
     }
-    input:focus, textarea:focus { outline: 1px solid var(--accent); }
+    input:focus, textarea:focus, select:focus { outline: 1px solid var(--accent); }
 
     .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
     .chip {
@@ -180,10 +202,11 @@
       color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 7px 12px;
+      padding: 10px 12px;
       font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
+      min-height: 44px;
     }
     .chip.selected {
       background: var(--accent);
@@ -201,6 +224,7 @@
       padding: 12px 14px;
       margin-bottom: 8px;
       cursor: pointer;
+      min-height: 48px;
     }
     .check-row.done { border-color: var(--ok); background: rgba(16, 185, 129, 0.1); }
 
@@ -208,13 +232,18 @@
     .log-item {
       display: flex;
       justify-content: space-between;
+      align-items: center;
+      gap: 8px;
       font-size: 0.85rem;
-      padding: 6px 0;
+      padding: 8px 0;
       color: var(--muted);
       border-bottom: 1px solid rgba(255,255,255,0.04);
     }
+    .log-text { flex: 1; line-height: 1.35; }
+    .log-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .empty-log { color: var(--muted); font-size: 0.82rem; padding: 8px 0; }
+    .tab-tools { margin-top: 12px; }
 
-    /* Bottom Navigation */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -242,7 +271,6 @@
     .nav-btn .ico { font-size: 1.25rem; }
     .nav-btn.active { color: var(--accent); background: rgba(255,255,255,0.04); }
 
-    /* Celebration Modal & Confetti */
     #confettiCanvas {
       position: fixed;
       inset: 0;
@@ -268,14 +296,39 @@
       text-align: center;
       width: 100%;
       max-width: 400px;
+      max-height: 90vh;
+      overflow: auto;
       animation: pop 0.4s cubic-bezier(.2,1.4,.4,1);
     }
+    .modal-box.wide { text-align: right; }
     @keyframes pop {
       from { transform: scale(0.7); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
     }
     .trophy { font-size: 3.4rem; margin-bottom: 8px; }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
+    .field { margin-bottom: 10px; text-align: right; }
+    .field label { display: block; color: var(--muted); font-size: 0.8rem; margin-bottom: 4px; }
+    .hint { color: var(--muted); font-size: 0.8rem; margin: 8px 0 0; }
+
+    #undoBar {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(78px + env(safe-area-inset-bottom));
+      background: #111827;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 50;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    #undoBar.show { display: flex; }
   </style>
 </head>
 <body data-theme="torah">
@@ -284,21 +337,26 @@
   <div class="wrap">
     <header>
       <h1>מרכז ההתמדה</h1>
-      <button class="backup-trigger" onclick="openBackup()">גיבוי JSON ⚙️</button>
+      <button class="backup-trigger" type="button" onclick="openBackup()">גיבוי JSON</button>
     </header>
 
     <div id="quoteBox" class="quote-card"></div>
 
-    <!-- 1. תורה -->
     <section id="tab-torah" class="card">
-      <h2>לימוד תורה <span>🔥 רצף קשיח</span></h2>
+      <h2>לימוד תורה <span>רצף קשיח</span></h2>
       <p class="sub">90 יום ללא דילוג (יעד יומי: שעתיים). פספוס יום מאפס את הרצף.</p>
 
       <div class="stats">
         <div class="stat"><b id="torahStreak">0</b><span>רצף נוכחי</span></div>
         <div class="stat"><b id="torahBest">0</b><span>שיא רצף</span></div>
-        <div class="stat"><b id="torahToday">0/120</b><span>דק׳ היום</span></div>
+        <div class="stat"><b id="torahToday">0s / 2:00:00</b><span>היום</span></div>
       </div>
+
+      <div class="meter-label">
+        <span>יעד יומי: שעתיים</span>
+        <span id="torahDayPctLabel">0%</span>
+      </div>
+      <div class="meter-wrap"><div id="torahDayMeter" class="meter-fill"></div></div>
 
       <div class="meter-label">
         <span>התקדמות לאתגר 90 יום</span>
@@ -309,21 +367,23 @@
       <div class="timer-display" id="torahTimer">00:00:00</div>
       <input id="torahNote" placeholder="מה לומדים עכשיו? (מסכת / דף / הלכה)" style="margin-bottom:10px" />
       <div class="row">
-        <button id="torahBtn" class="btn-primary" onclick="toggleTimer('torah')">התחל לימוד ▶</button>
-        <button class="btn-sec" onclick="markTorahDay(true)">סמן יום הושלם ✓</button>
+        <button id="torahBtn" class="btn-primary" type="button" onclick="toggleTimer('torah')">התחל לימוד</button>
+        <button class="btn-sec" type="button" onclick="markTorahDay(true)">סמן יום הושלם</button>
       </div>
       <div id="torahLog" class="log-list"></div>
+      <div class="tab-tools">
+        <button class="btn-danger" type="button" style="width:100%" onclick="clearTabLogs('torah')">נקה יומן תורה</button>
+      </div>
     </section>
 
-    <!-- 2. סייבר -->
     <section id="tab-cyber" class="card hidden">
-      <h2>סייבר ומחקר נוזקות <span>🛡️</span></h2>
+      <h2>סייבר ומחקר נוזקות</h2>
       <p class="sub">התקדמות מצטברת — גם חצי שעה ביום בונה שליטה.</p>
 
       <div class="row" style="margin-bottom:12px">
         <input id="cyberCourse" placeholder="שם הקורס (למשל: MRE)" style="flex:2" />
         <input id="cyberTotal" type="number" min="1" placeholder="פרקים" style="flex:1" />
-        <button class="btn-sec" onclick="saveCyberCourse()">עדכן</button>
+        <button class="btn-sec" type="button" onclick="saveCyberCourse()">עדכן</button>
       </div>
 
       <div class="meter-label">
@@ -334,31 +394,41 @@
 
       <div class="stats">
         <div class="stat"><b id="cyberDone">0</b><span>שלבים הושלמו</span></div>
-        <div class="stat"><b id="cyberToday">0/30</b><span>דק׳ היום</span></div>
+        <div class="stat"><b id="cyberToday">0s / 30m</b><span>היום</span></div>
         <div class="stat"><b id="cyberTotalHours">0h</b><span>סה״כ שעות</span></div>
       </div>
 
+      <div class="meter-label">
+        <span>יעד יומי: 30 דקות</span>
+        <span id="cyberDayPctLabel">0%</span>
+      </div>
+      <div class="meter-wrap"><div id="cyberDayMeter" class="meter-fill"></div></div>
+
       <div class="timer-display" id="cyberTimer">00:00:00</div>
       <div class="row">
-        <button id="cyberBtn" class="btn-primary" onclick="toggleTimer('cyber')">התחל מחקר ▶</button>
-        <button class="btn-sec" onclick="changeCyberUnit(1)">+ שלב הושלם</button>
+        <button id="cyberBtn" class="btn-primary" type="button" onclick="toggleTimer('cyber')">התחל מחקר</button>
+        <button class="btn-sec" type="button" onclick="changeCyberUnit(1)">+ שלב הושלם</button>
+        <button class="btn-sec" type="button" onclick="changeCyberUnit(-1)">− שלב</button>
       </div>
       <div id="cyberLog" class="log-list"></div>
+      <div class="tab-tools row">
+        <button class="btn-danger" type="button" style="flex:1" onclick="resetCyberProgress()">אפס התקדמות קורס</button>
+        <button class="btn-danger" type="button" style="flex:1" onclick="clearTabLogs('cyber')">נקה יומן סייבר</button>
+      </div>
     </section>
 
-    <!-- 3. דיאטה -->
     <section id="tab-diet" class="card hidden">
-      <h2>תזונה ודיאטה <span>🥗</span></h2>
+      <h2>תזונה ודיאטה</h2>
       <p class="sub">עקביות יומית בלי לאפס את הכל על מעידה אחת.</p>
 
       <div class="check-row" id="chkFast" onclick="toggleDietCheck('fast')">
-        <span>⏱️ צום עד הצהריים</span><b id="chkFastVal">⬜</b>
+        <span>צום עד הצהריים</span><b id="chkFastVal">⬜</b>
       </div>
       <div class="check-row" id="chkNoSugar" onclick="toggleDietCheck('noSugar')">
-        <span>🚫 ללא מתוקים / סוכר</span><b id="chkNoSugarVal">⬜</b>
+        <span>ללא מתוקים / סוכר</span><b id="chkNoSugarVal">⬜</b>
       </div>
       <div class="check-row" id="chkClean" onclick="toggleDietCheck('clean')">
-        <span>🐟 ארוחות נקיות (חלבון וירקות)</span><b id="chkCleanVal">⬜</b>
+        <span>ארוחות נקיות (חלבון וירקות)</span><b id="chkCleanVal">⬜</b>
       </div>
 
       <div style="margin-top:16px">
@@ -372,72 +442,151 @@
           <input id="wCurr" type="number" step="0.1" placeholder="עכשווי (ק״ג)" style="flex:1" />
           <input id="wGoal" type="number" step="0.1" placeholder="יעד (ק״ג)" style="flex:1" />
         </div>
-        <button class="btn-primary" style="width:100%" onclick="saveWeight()">עדכן שקילה ⚖️</button>
+        <button class="btn-primary" style="width:100%" type="button" onclick="saveWeight()">עדכן שקילה</button>
       </div>
       <div id="dietLog" class="log-list"></div>
+      <div class="tab-tools">
+        <button class="btn-danger" type="button" style="width:100%" onclick="clearTabLogs('diet')">נקה יומן שקילות</button>
+      </div>
     </section>
 
-    <!-- 4. ספורט -->
     <section id="tab-sport" class="card hidden">
-      <h2>ספורט ואימונים <span>💪</span></h2>
+      <h2>ספורט ואימונים</h2>
       <p class="sub">בחר סוג אימון והפעל טיימר או רשום אימון מהיר.</p>
 
       <div class="chips" id="sportChips">
-        <div class="chip selected" data-type="מתח">מתח</div>
-        <div class="chip" data-type="מקבילים">מקבילים</div>
-        <div class="chip" data-type="מדרגות">מדרגות</div>
-        <div class="chip" data-type="ליבה / בטן">ליבה / בטן</div>
-        <div class="chip" data-type="אימון מלא">אימון מלא</div>
+        <button class="chip selected" type="button" data-type="מתח">מתח</button>
+        <button class="chip" type="button" data-type="מקבילים">מקבילים</button>
+        <button class="chip" type="button" data-type="מדרגות">מדרגות</button>
+        <button class="chip" type="button" data-type="ליבה / בטן">ליבה / בטן</button>
+        <button class="chip" type="button" data-type="אימון מלא">אימון מלא</button>
       </div>
 
       <div class="stats">
         <div class="stat"><b id="sportCount">0</b><span>אימונים</span></div>
         <div class="stat"><b id="sportPct">0%</b><span>יעד 90</span></div>
-        <div class="stat"><b id="sportToday">0m</b><span>היום</span></div>
+        <div class="stat"><b id="sportToday">0s</b><span>היום</span></div>
       </div>
 
       <div class="meter-wrap"><div id="sportMeter" class="meter-fill"></div></div>
       <div class="timer-display" id="sportTimer">00:00:00</div>
+      <input id="sportQuickMins" type="number" min="1" value="30" placeholder="דקות לרישום מהיר" style="margin-bottom:10px" />
       <div class="row">
-        <button id="sportBtn" class="btn-primary" onclick="toggleTimer('sport')">התחל אימון ▶</button>
-        <button class="btn-sec" onclick="quickSportLog()">+ רישום מהיר</button>
+        <button id="sportBtn" class="btn-primary" type="button" onclick="toggleTimer('sport')">התחל אימון</button>
+        <button class="btn-sec" type="button" onclick="quickSportLog()">+ רישום מהיר</button>
       </div>
       <div id="sportLog" class="log-list"></div>
+      <div class="tab-tools">
+        <button class="btn-danger" type="button" style="width:100%" onclick="clearTabLogs('sport')">נקה יומן ספורט</button>
+      </div>
     </section>
   </div>
 
-  <!-- סרגל ניווט תחתון -->
+  <div id="undoBar">
+    <span id="undoMsg">הפעולה נשמרה</span>
+    <button class="btn-sec btn-tiny" type="button" onclick="undoLast()">בטל פעולה</button>
+  </div>
+
   <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="torah"><span class="ico">📖</span>תורה</button>
-    <button class="nav-btn" data-tab="cyber"><span class="ico">💻</span>סייבר</button>
-    <button class="nav-btn" data-tab="diet"><span class="ico">🥗</span>דיאטה</button>
-    <button class="nav-btn" data-tab="sport"><span class="ico">💪</span>ספורט</button>
+    <button class="nav-btn active" type="button" data-tab="torah"><span class="ico">📖</span>תורה</button>
+    <button class="nav-btn" type="button" data-tab="cyber"><span class="ico">💻</span>סייבר</button>
+    <button class="nav-btn" type="button" data-tab="diet"><span class="ico">🥗</span>דיאטה</button>
+    <button class="nav-btn" type="button" data-tab="sport"><span class="ico">💪</span>ספורט</button>
   </nav>
 
-  <!-- מודאל חגיגה -->
   <div id="celebrateModal" class="modal" onclick="closeModal('celebrateModal')">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div class="trophy">🏆</div>
       <h2 id="celTitle" style="justify-content:center; margin-bottom:8px">יעד הושג!</h2>
       <p id="celMsg" style="color:var(--muted); margin-bottom:18px"></p>
-      <button class="btn-primary" style="width:100%" onclick="closeModal('celebrateModal')">ממשיכים בכל הכוח 🔥</button>
+      <button class="btn-primary" style="width:100%" type="button" onclick="closeModal('celebrateModal')">ממשיכים בכל הכוח</button>
     </div>
   </div>
 
-  <!-- מודאל גיבוי JSON -->
   <div id="backupModal" class="modal" onclick="closeModal('backupModal')">
-    <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-box wide" onclick="event.stopPropagation()">
       <h2 style="justify-content:center; margin-bottom:10px">גיבוי ושחזור JSON</h2>
-      <textarea id="jsonBox" rows="6" placeholder="ה-JSON שלך יופיע כאן..."></textarea>
+      <textarea id="jsonBox" rows="7" placeholder="ה-JSON שלך יופיע כאן..."></textarea>
       <div class="row" style="margin-top:10px">
-        <button class="btn-primary" onclick="copyJson()">העתק גיבוי</button>
-        <button class="btn-sec" onclick="importJson()">שחזר מהתיבה</button>
+        <button class="btn-primary" type="button" onclick="copyJson()">העתק גיבוי</button>
+        <button class="btn-sec" type="button" onclick="downloadJson()">הורד קובץ JSON</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn-sec" type="button" style="flex:1" onclick="importJson()">שחזר מהתיבה</button>
+        <label class="btn-sec" style="flex:1; display:flex; align-items:center; justify-content:center; min-height:44px; border-radius:12px; cursor:pointer;">
+          ייבוא מקובץ
+          <input id="jsonFile" type="file" accept="application/json,.json" hidden onchange="importJsonFile(event)" />
+        </label>
+      </div>
+      <p class="hint">שחזור מחליף את הנתונים במכשיר. אפשר לבטל מיד אחרי הפעולה.</p>
+      <button class="btn-danger" type="button" style="width:100%; margin-top:12px" onclick="resetAllData()">איפוס כל הנתונים</button>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h2 style="justify-content:center; margin-bottom:8px">לאשר פעולה?</h2>
+      <p id="confirmMsg" style="color:var(--muted); margin-bottom:18px"></p>
+      <div class="row">
+        <button class="btn-danger" type="button" id="confirmYes" style="flex:1">כן, המשך</button>
+        <button class="btn-sec" type="button" id="confirmNo" style="flex:1">ביטול</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="shortModal" class="modal">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h2 style="justify-content:center; margin-bottom:8px">מקטע קצר</h2>
+      <p id="shortMsg" style="color:var(--muted); margin-bottom:18px"></p>
+      <div class="row">
+        <button class="btn-primary" type="button" id="shortSave" style="flex:1">שמור זמן מדויק</button>
+        <button class="btn-sec" type="button" id="shortDiscard" style="flex:1">בטל הקשה</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editModal" class="modal" onclick="closeModal('editModal')">
+    <div class="modal-box wide" onclick="event.stopPropagation()">
+      <h2 style="justify-content:center; margin-bottom:12px">עריכת רשומה</h2>
+      <div class="field">
+        <label for="editDate">תאריך</label>
+        <input id="editDate" type="date" />
+      </div>
+      <div class="field" id="editMinsWrap">
+        <label for="editSeconds">שניות</label>
+        <input id="editSeconds" type="number" min="0" step="1" />
+      </div>
+      <div class="field hidden" id="editNoteWrap">
+        <label for="editNote">הערה</label>
+        <input id="editNote" />
+      </div>
+      <div class="field hidden" id="editTypeWrap">
+        <label for="editType">סוג אימון</label>
+        <select id="editType">
+          <option>מתח</option>
+          <option>מקבילים</option>
+          <option>מדרגות</option>
+          <option>ליבה / בטן</option>
+          <option>אימון מלא</option>
+        </select>
+      </div>
+      <div class="field hidden" id="editKgWrap">
+        <label for="editKg">משקל (ק״ג)</label>
+        <input id="editKg" type="number" step="0.1" />
+      </div>
+      <div class="row">
+        <button class="btn-primary" type="button" onclick="saveEditedLog()">שמור</button>
+        <button class="btn-sec" type="button" onclick="closeModal('editModal')">ביטול</button>
       </div>
     </div>
   </div>
 
   <script>
     const KEY = 'command_center_v2';
+    const SCHEMA_VERSION = 4;
+    const TORAH_GOAL_SECONDS = 120 * 60;
+    const CYBER_GOAL_SECONDS = 30 * 60;
+    const SHORT_SESSION_SECONDS = 15;
     const QUOTES = {
       torah: [
         'רצף אמיתי נבנה בדיוק ביום שבו הכי פחות מתחשק לפתוח ספר.',
@@ -461,79 +610,310 @@
       ]
     };
 
-    function getLocalDateStr(offsetDays = 0) {
-      const d = new Date(Date.now() + offsetDays * 86400000);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    let undoSnapshot = null;
+    let undoTimer = null;
+    let confirmResolver = null;
+    let shortResolver = null;
+    let editing = null;
+    let confettiRAF = 0;
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    function getLocalDateStr(offsetDays) {
+      offsetDays = offsetDays || 0;
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jerusalem',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const map = {};
+      parts.forEach(function (p) { map[p.type] = p.value; });
+      const d = new Date(Number(map.year), Number(map.month) - 1, Number(map.day), 12, 0, 0, 0);
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
     }
 
     function defaultState() {
       return {
+        schemaVersion: SCHEMA_VERSION,
         activeTab: 'torah',
         running: { torah: null, cyber: null, sport: null },
         milestones: {},
-        torah: { streak: 0, best: 0, dailyGoal: 120, lastCompleted: null, logs: [] },
+        torah: { streak: 0, best: 0, dailyGoal: 120, dailyGoalSeconds: TORAH_GOAL_SECONDS, lastCompleted: null, logs: [] },
         cyber: { courseName: 'MRE', totalUnits: 20, completedUnits: 0, logs: [] },
         diet: { checks: {}, weight: { start: 100, current: 100, goal: 80 }, logs: [] },
         sport: { selectedType: 'מתח', totalSessions: 0, logs: [] }
       };
     }
 
-    let state = (() => {
+    function asArray(value) {
+      return Array.isArray(value) ? value : [];
+    }
+
+    function asObject(value) {
+      return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    }
+
+    function toSeconds(item) {
+      if (item.seconds != null && item.seconds !== '') {
+        const exact = Math.floor(Number(item.seconds));
+        if (isFinite(exact) && exact >= 0) return exact;
+      }
+      const mins = Number(item.mins);
+      if (isFinite(mins) && mins >= 0) return Math.round(mins * 60);
+      return 0;
+    }
+
+    function withCompatDuration(entry) {
+      entry.seconds = Math.max(0, Math.floor(Number(entry.seconds) || 0));
+      entry.mins = entry.seconds / 60;
+      return entry;
+    }
+
+    function normalizeLogs(logs, kind) {
+      return asArray(logs).map(function (entry) {
+        const item = asObject(entry);
+        const next = {
+          id: item.id || uid(),
+          date: item.date || getLocalDateStr(0)
+        };
+        if (kind === 'diet') {
+          next.kg = Number(item.kg != null ? item.kg : item.weight);
+          if (!isFinite(next.kg)) next.kg = 0;
+        } else {
+          next.seconds = toSeconds(item);
+          next.mins = next.seconds / 60;
+        }
+        if (kind === 'torah') next.note = item.note ? String(item.note) : '';
+        if (kind === 'sport') next.type = item.type || 'מתח';
+        return next;
+      });
+    }
+
+    function migrateState(saved) {
+      const base = defaultState();
+      const src = asObject(saved);
+      const torah = asObject(src.torah);
+      const cyber = asObject(src.cyber);
+      const diet = asObject(src.diet);
+      const sport = asObject(src.sport);
+      const weight = asObject(diet.weight);
+      const running = asObject(src.running);
+
+      const merged = {
+        schemaVersion: SCHEMA_VERSION,
+        activeTab: ['torah', 'cyber', 'diet', 'sport'].indexOf(src.activeTab) >= 0 ? src.activeTab : 'torah',
+        running: {
+          torah: Number(running.torah) || null,
+          cyber: Number(running.cyber) || null,
+          sport: Number(running.sport) || null
+        },
+        milestones: asObject(src.milestones),
+        torah: {
+          streak: Math.max(0, Number(torah.streak) || 0),
+          best: Math.max(0, Number(torah.best) || 0),
+          dailyGoal: Math.max(1, Number(torah.dailyGoal) || 120),
+          dailyGoalSeconds: Math.max(1, Number(torah.dailyGoalSeconds) || ((Number(torah.dailyGoal) || 120) * 60)),
+          lastCompleted: torah.lastCompleted || null,
+          logs: normalizeLogs(torah.logs, 'torah')
+        },
+        cyber: {
+          courseName: cyber.courseName ? String(cyber.courseName) : base.cyber.courseName,
+          totalUnits: Math.max(1, Number(cyber.totalUnits) || base.cyber.totalUnits),
+          completedUnits: Math.max(0, Number(cyber.completedUnits) || 0),
+          logs: normalizeLogs(cyber.logs, 'cyber')
+        },
+        diet: {
+          checks: asObject(diet.checks),
+          weight: {
+            start: Number(weight.start) || base.diet.weight.start,
+            current: Number(weight.current) || base.diet.weight.current,
+            goal: Number(weight.goal) || base.diet.weight.goal
+          },
+          logs: normalizeLogs(diet.logs, 'diet')
+        },
+        sport: {
+          selectedType: sport.selectedType || 'מתח',
+          totalSessions: Math.max(0, Number(sport.totalSessions) || 0),
+          logs: normalizeLogs(sport.logs, 'sport')
+        }
+      };
+
+      merged.cyber.completedUnits = Math.min(merged.cyber.completedUnits, merged.cyber.totalUnits);
+      merged.torah.best = Math.max(merged.torah.best, merged.torah.streak);
+      merged.sport.totalSessions = Math.max(merged.sport.totalSessions, merged.sport.logs.length);
+      return merged;
+    }
+
+    function loadState() {
       try {
-        const saved = JSON.parse(localStorage.getItem(KEY));
-        return saved ? { ...defaultState(), ...saved } : defaultState();
-      } catch { return defaultState(); }
-    })();
+        const raw = localStorage.getItem(KEY);
+        if (!raw) return defaultState();
+        return migrateState(JSON.parse(raw));
+      } catch (err) {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+
+    function persist() {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    }
 
     function save() {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      persist();
       render();
+    }
+
+    function cloneState() {
+      return JSON.parse(JSON.stringify(state));
+    }
+
+    function rememberUndo(message) {
+      undoSnapshot = cloneState();
+      const bar = document.getElementById('undoBar');
+      document.getElementById('undoMsg').textContent = message || 'אפשר לבטל את הפעולה';
+      bar.classList.add('show');
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(function () {
+        bar.classList.remove('show');
+        undoSnapshot = null;
+      }, 8000);
+    }
+
+    function undoLast() {
+      if (!undoSnapshot) return;
+      state = migrateState(undoSnapshot);
+      undoSnapshot = null;
+      document.getElementById('undoBar').classList.remove('show');
+      save();
+    }
+
+    function askConfirm(message) {
+      document.getElementById('confirmMsg').textContent = message;
+      document.getElementById('confirmModal').classList.add('show');
+      return new Promise(function (resolve) {
+        confirmResolver = resolve;
+      });
+    }
+
+    function resolveConfirm(ok) {
+      document.getElementById('confirmModal').classList.remove('show');
+      if (confirmResolver) confirmResolver(!!ok);
+      confirmResolver = null;
     }
 
     function checkTorahStreak() {
       const last = state.torah.lastCompleted;
-      if (!last) return;
+      if (!last) return false;
       if (last !== getLocalDateStr(0) && last !== getLocalDateStr(-1)) {
-        state.torah.streak = 0;
+        if (state.torah.streak !== 0) {
+          state.torah.streak = 0;
+          return true;
+        }
       }
+      return false;
     }
 
     function fmtMs(ms) {
-      const s = Math.max(0, Math.floor(ms / 1000));
+      return fmtClock(Math.max(0, Math.floor(ms / 1000)));
+    }
+
+    function fmtClock(totalSeconds) {
+      const s = Math.max(0, Math.floor(Number(totalSeconds) || 0));
       const h = String(Math.floor(s / 3600)).padStart(2, '0');
       const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
       const sec = String(s % 60).padStart(2, '0');
-      return `${h}:${m}:${sec}`;
+      return h + ':' + m + ':' + sec;
     }
 
-    function toggleTimer(kind) {
+    function fmtDuration(totalSeconds) {
+      const s = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      if (h > 0) return fmtClock(s);
+      if (m > 0) return m + 'm ' + sec + 's';
+      return sec + 's';
+    }
+
+    function logSeconds(entry) {
+      return toSeconds(asObject(entry));
+    }
+
+    function todaySeconds(logs) {
+      const today = getLocalDateStr(0);
+      return asArray(logs).filter(function (x) { return x.date === today; })
+        .reduce(function (a, b) { return a + logSeconds(b); }, 0);
+    }
+
+    function goalPct(seconds, goalSeconds) {
+      if (!goalSeconds) return 0;
+      return Math.max(0, Math.min(100, Math.round((seconds / goalSeconds) * 100)));
+    }
+
+    function elapsed(kind) {
+      const start = state.running[kind];
+      return start ? Math.max(0, Date.now() - start) : 0;
+    }
+
+    function askShortSession(seconds) {
+      document.getElementById('shortMsg').textContent =
+        'הטיימר רץ רק ' + seconds + ' שניות. לשמור את הזמן המדויק או לבטל את ההקשה בלי להוסיף ליעד היומי?';
+      document.getElementById('shortModal').classList.add('show');
+      return new Promise(function (resolve) {
+        shortResolver = resolve;
+      });
+    }
+
+    function resolveShortSession(saveExact) {
+      document.getElementById('shortModal').classList.remove('show');
+      if (shortResolver) shortResolver(!!saveExact);
+      shortResolver = null;
+    }
+
+    async function toggleTimer(kind) {
       const now = Date.now();
       if (!state.running[kind]) {
         state.running[kind] = now;
         save();
         return;
       }
-      const mins = Math.max(1, Math.round((now - state.running[kind]) / 60000));
+      const seconds = Math.max(0, Math.floor((now - state.running[kind]) / 1000));
       state.running[kind] = null;
-      const today = getLocalDateStr(0);
+      persist();
+      render();
 
+      if (seconds < SHORT_SESSION_SECONDS) {
+        const keep = await askShortSession(seconds);
+        if (!keep) {
+          save();
+          return;
+        }
+      }
+
+      const today = getLocalDateStr(0);
       if (kind === 'torah') {
         const note = document.getElementById('torahNote').value.trim();
-        state.torah.logs.unshift({ date: today, mins, note });
+        state.torah.logs.unshift(withCompatDuration({ id: uid(), date: today, seconds: seconds, note: note }));
         document.getElementById('torahNote').value = '';
-        const todayTotal = state.torah.logs.filter(x => x.date === today).reduce((a, b) => a + b.mins, 0);
-        if (todayTotal >= state.torah.dailyGoal) markTorahDay(false);
+        if (todaySeconds(state.torah.logs) >= (state.torah.dailyGoalSeconds || TORAH_GOAL_SECONDS)) markTorahDay(false);
       } else if (kind === 'cyber') {
-        state.cyber.logs.unshift({ date: today, mins });
+        state.cyber.logs.unshift(withCompatDuration({ id: uid(), date: today, seconds: seconds }));
       } else if (kind === 'sport') {
-        state.sport.totalSessions += 1;
-        state.sport.logs.unshift({ date: today, mins, type: state.sport.selectedType });
-        checkSportMilestone();
+        addSportSession(seconds, today);
       }
       save();
     }
 
-    function markTorahDay(shouldSave = true) {
+    function markTorahDay(shouldSave) {
       checkTorahStreak();
       const today = getLocalDateStr(0);
       if (state.torah.lastCompleted !== today) {
@@ -541,8 +921,12 @@
         state.torah.lastCompleted = today;
         if (state.torah.streak > state.torah.best) state.torah.best = state.torah.streak;
         const s = state.torah.streak;
-        if ([7, 15, 30, 60, 90].includes(s)) {
-          celebrate(`torah_${s}`, `${s} ימים ברצף בתורה!`, s === 15 ? 'עברת את מחסום השבועיים בלי להישבר. הרצף חי ובועט!' : 'התמדה אדירה — ממשיכים קדימה!');
+        if ([7, 15, 30, 60, 90].indexOf(s) >= 0) {
+          celebrate(
+            'torah_' + s,
+            s + ' ימים ברצף בתורה!',
+            s === 15 ? 'עברת את מחסום השבועיים בלי להישבר. הרצף חי ובועט!' : 'התמדה אדירה — ממשיכים קדימה!'
+          );
         }
       }
       if (shouldSave) save();
@@ -552,15 +936,21 @@
       const name = document.getElementById('cyberCourse').value.trim();
       const total = parseInt(document.getElementById('cyberTotal').value, 10);
       if (name) state.cyber.courseName = name;
-      if (total > 0) state.cyber.totalUnits = total;
+      if (total > 0) {
+        state.cyber.totalUnits = total;
+        state.cyber.completedUnits = Math.min(state.cyber.completedUnits, total);
+      }
       save();
     }
 
     function changeCyberUnit(delta) {
-      state.cyber.completedUnits = Math.max(0, Math.min(state.cyber.totalUnits, state.cyber.completedUnits + delta));
+      const next = Math.max(0, Math.min(state.cyber.totalUnits, state.cyber.completedUnits + delta));
+      if (next === state.cyber.completedUnits) return;
+      if (delta < 0) rememberUndo('הופחת שלב בקורס');
+      state.cyber.completedUnits = next;
       const pct = Math.round((state.cyber.completedUnits / state.cyber.totalUnits) * 100);
-      [25, 50, 75, 100].forEach(m => {
-        if (pct >= m) celebrate(`cyber_${state.cyber.courseName}_${m}`, `${m}% ב-${state.cyber.courseName}!`, 'כל שלב מקרב אותך ליעד.');
+      [25, 50, 75, 100].forEach(function (m) {
+        if (pct >= m) celebrate('cyber_' + state.cyber.courseName + '_' + m, m + '% ב-' + state.cyber.courseName + '!', 'כל שלב מקרב אותך ליעד.');
       });
       save();
     }
@@ -573,4 +963,402 @@
     }
 
     function saveWeight() {
-      const s
+      const start = parseFloat(document.getElementById('wStart').value);
+      const current = parseFloat(document.getElementById('wCurr').value);
+      const goal = parseFloat(document.getElementById('wGoal').value);
+      if (isFinite(start) && start > 0) state.diet.weight.start = start;
+      if (isFinite(goal) && goal > 0) state.diet.weight.goal = goal;
+      if (isFinite(current) && current > 0) {
+        state.diet.weight.current = current;
+        state.diet.logs.unshift({ id: uid(), date: getLocalDateStr(0), kg: current });
+      }
+      const pct = weightPct();
+      [25, 50, 75, 100].forEach(function (m) {
+        if (pct >= m) celebrate('diet_weight_' + m, m + '% בדרך ליעד המשקל!', 'עוד שקילה עקבית מקרבת אותך ל-80 ק״ג.');
+      });
+      save();
+    }
+
+    function addSportSession(seconds, date) {
+      state.sport.logs.unshift(withCompatDuration({
+        id: uid(),
+        date: date || getLocalDateStr(0),
+        seconds: Math.max(0, Math.floor(Number(seconds) || 0)),
+        type: state.sport.selectedType || 'מתח'
+      }));
+      state.sport.totalSessions = state.sport.logs.length;
+      checkSportMilestone();
+    }
+
+    function quickSportLog() {
+      const mins = parseInt(document.getElementById('sportQuickMins').value, 10);
+      addSportSession((isFinite(mins) && mins > 0 ? mins : 30) * 60);
+      save();
+    }
+
+    function checkSportMilestone() {
+      const n = state.sport.totalSessions;
+      [7, 15, 30, 60, 90].forEach(function (m) {
+        if (n >= m) celebrate('sport_' + m, m + ' אימונים!', m === 90 ? 'הגעת ליעד 90 האימונים.' : 'הגוף כבר מרגיש את העקביות.');
+      });
+    }
+
+    function weightPct() {
+      const start = Number(state.diet.weight.start);
+      const current = Number(state.diet.weight.current);
+      const goal = Number(state.diet.weight.goal);
+      const span = start - goal;
+      if (!span) return current === goal ? 100 : 0;
+      return Math.max(0, Math.min(100, Math.round(((start - current) / span) * 100)));
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      persist();
+      render();
+    }
+
+    function setSportType(type) {
+      state.sport.selectedType = type;
+      save();
+    }
+
+    function escapeHtml(text) {
+      return String(text == null ? '' : text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderLogs(kind, targetId, formatter) {
+      const box = document.getElementById(targetId);
+      const logs = state[kind].logs.slice(0, 12);
+      if (!logs.length) {
+        box.innerHTML = '<div class="empty-log">אין רשומות עדיין.</div>';
+        return;
+      }
+      box.innerHTML = logs.map(function (entry) {
+        return '<div class="log-item"><div class="log-text">' + formatter(entry) + '</div>' +
+          '<div class="log-actions">' +
+          '<button class="btn-sec btn-tiny" type="button" onclick="openEditLog(\'' + kind + '\',\'' + entry.id + '\')">ערוך</button>' +
+          '<button class="btn-danger btn-tiny" type="button" onclick="deleteLog(\'' + kind + '\',\'' + entry.id + '\')">מחק</button>' +
+          '</div></div>';
+      }).join('');
+    }
+
+    function renderTimer(kind) {
+      const display = document.getElementById(kind + 'Timer');
+      const btn = document.getElementById(kind + 'Btn');
+      const running = !!state.running[kind];
+      display.textContent = fmtMs(elapsed(kind));
+      display.classList.toggle('running', running);
+      btn.classList.toggle('btn-stop', running);
+      btn.classList.toggle('btn-primary', !running);
+      if (kind === 'torah') btn.textContent = running ? 'עצור לימוד' : 'התחל לימוד';
+      if (kind === 'cyber') btn.textContent = running ? 'עצור מחקר' : 'התחל מחקר';
+      if (kind === 'sport') btn.textContent = running ? 'עצור אימון' : 'התחל אימון';
+    }
+
+    function render() {
+      const tab = state.activeTab || 'torah';
+      document.body.setAttribute('data-theme', tab);
+      ['torah', 'cyber', 'diet', 'sport'].forEach(function (name) {
+        document.getElementById('tab-' + name).classList.toggle('hidden', name !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(function (btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tab);
+      });
+
+      const quotes = QUOTES[tab] || QUOTES.torah;
+      const dayIndex = Number(getLocalDateStr(0).replace(/-/g, '')) % quotes.length;
+      document.getElementById('quoteBox').textContent = quotes[dayIndex];
+
+      checkTorahStreak();
+      document.getElementById('torahStreak').textContent = state.torah.streak;
+      document.getElementById('torahBest').textContent = state.torah.best;
+      const torahToday = todaySeconds(state.torah.logs);
+      const torahGoal = state.torah.dailyGoalSeconds || TORAH_GOAL_SECONDS;
+      document.getElementById('torahToday').textContent = fmtDuration(torahToday) + ' / ' + fmtClock(torahGoal);
+      const torahDayPct = goalPct(torahToday, torahGoal);
+      document.getElementById('torahDayPctLabel').textContent = torahDayPct + '%';
+      document.getElementById('torahDayMeter').style.width = torahDayPct + '%';
+      const torahPct = Math.max(0, Math.min(100, Math.round((state.torah.streak / 90) * 100)));
+      document.getElementById('torahPctLabel').textContent = torahPct + '%';
+      document.getElementById('torahMeter').style.width = torahPct + '%';
+      renderTimer('torah');
+      renderLogs('torah', 'torahLog', function (e) {
+        return escapeHtml(e.date) + ' · ' + fmtDuration(logSeconds(e)) + (e.note ? ' · ' + escapeHtml(e.note) : '');
+      });
+
+      const courseInput = document.getElementById('cyberCourse');
+      const totalInput = document.getElementById('cyberTotal');
+      if (document.activeElement !== courseInput) courseInput.value = state.cyber.courseName;
+      if (document.activeElement !== totalInput) totalInput.value = state.cyber.totalUnits;
+      const cyberPct = Math.round((state.cyber.completedUnits / state.cyber.totalUnits) * 100);
+      document.getElementById('cyberCourseLabel').textContent = state.cyber.courseName || 'התקדמות בקורס';
+      document.getElementById('cyberPctLabel').textContent = cyberPct + '%';
+      document.getElementById('cyberMeter').style.width = cyberPct + '%';
+      document.getElementById('cyberDone').textContent = state.cyber.completedUnits;
+      const cyberToday = todaySeconds(state.cyber.logs);
+      document.getElementById('cyberToday').textContent = fmtDuration(cyberToday) + ' / 30m';
+      const cyberDayPct = goalPct(cyberToday, CYBER_GOAL_SECONDS);
+      document.getElementById('cyberDayPctLabel').textContent = cyberDayPct + '%';
+      document.getElementById('cyberDayMeter').style.width = cyberDayPct + '%';
+      const hours = (state.cyber.logs.reduce(function (a, b) { return a + logSeconds(b); }, 0) / 3600);
+      document.getElementById('cyberTotalHours').textContent = (Math.round(hours * 100) / 100) + 'h';
+      renderTimer('cyber');
+      renderLogs('cyber', 'cyberLog', function (e) {
+        return escapeHtml(e.date) + ' · ' + fmtDuration(logSeconds(e)) + ' מחקר';
+      });
+
+      const todayChecks = state.diet.checks[getLocalDateStr(0)] || {};
+      [['fast', 'chkFast', 'chkFastVal'], ['noSugar', 'chkNoSugar', 'chkNoSugarVal'], ['clean', 'chkClean', 'chkCleanVal']].forEach(function (row) {
+        const on = !!todayChecks[row[0]];
+        document.getElementById(row[1]).classList.toggle('done', on);
+        document.getElementById(row[2]).textContent = on ? '✅' : '⬜';
+      });
+      const wStart = document.getElementById('wStart');
+      const wCurr = document.getElementById('wCurr');
+      const wGoal = document.getElementById('wGoal');
+      if (document.activeElement !== wStart) wStart.value = state.diet.weight.start;
+      if (document.activeElement !== wCurr) wCurr.value = state.diet.weight.current;
+      if (document.activeElement !== wGoal) wGoal.value = state.diet.weight.goal;
+      const wPct = weightPct();
+      document.getElementById('weightPctLabel').textContent = wPct + '%';
+      document.getElementById('weightMeter').style.width = wPct + '%';
+      renderLogs('diet', 'dietLog', function (e) {
+        return escapeHtml(e.date) + ' · ' + e.kg + ' ק״ג';
+      });
+
+      document.querySelectorAll('#sportChips .chip').forEach(function (chip) {
+        chip.classList.toggle('selected', chip.getAttribute('data-type') === state.sport.selectedType);
+      });
+      const sportPct = Math.max(0, Math.min(100, Math.round((state.sport.totalSessions / 90) * 100)));
+      document.getElementById('sportCount').textContent = state.sport.totalSessions;
+      document.getElementById('sportPct').textContent = sportPct + '%';
+      document.getElementById('sportToday').textContent = fmtDuration(todaySeconds(state.sport.logs));
+      document.getElementById('sportMeter').style.width = sportPct + '%';
+      renderTimer('sport');
+      renderLogs('sport', 'sportLog', function (e) {
+        return escapeHtml(e.date) + ' · ' + escapeHtml(e.type) + ' · ' + fmtDuration(logSeconds(e));
+      });
+    }
+
+    function openEditLog(kind, id) {
+      const entry = state[kind].logs.find(function (item) { return item.id === id; });
+      if (!entry) return;
+      editing = { kind: kind, id: id };
+      document.getElementById('editDate').value = entry.date;
+      document.getElementById('editMinsWrap').classList.toggle('hidden', kind === 'diet');
+      document.getElementById('editNoteWrap').classList.toggle('hidden', kind !== 'torah');
+      document.getElementById('editTypeWrap').classList.toggle('hidden', kind !== 'sport');
+      document.getElementById('editKgWrap').classList.toggle('hidden', kind !== 'diet');
+      if (kind !== 'diet') document.getElementById('editSeconds').value = logSeconds(entry);
+      if (kind === 'torah') document.getElementById('editNote').value = entry.note || '';
+      if (kind === 'sport') document.getElementById('editType').value = entry.type || 'מתח';
+      if (kind === 'diet') document.getElementById('editKg').value = entry.kg;
+      document.getElementById('editModal').classList.add('show');
+    }
+
+    function saveEditedLog() {
+      if (!editing) return;
+      const kind = editing.kind;
+      const entry = state[kind].logs.find(function (item) { return item.id === editing.id; });
+      if (!entry) return;
+      rememberUndo('הרשומה עודכנה');
+      const dateVal = document.getElementById('editDate').value;
+      if (dateVal) entry.date = dateVal;
+      if (kind === 'diet') {
+        const kg = parseFloat(document.getElementById('editKg').value);
+        if (isFinite(kg) && kg > 0) entry.kg = kg;
+        if (state.diet.logs[0] && state.diet.logs[0].id === entry.id) state.diet.weight.current = entry.kg;
+      } else {
+        const seconds = parseInt(document.getElementById('editSeconds').value, 10);
+        if (isFinite(seconds) && seconds >= 0) withCompatDuration(Object.assign(entry, { seconds: seconds }));
+      }
+      if (kind === 'torah') entry.note = document.getElementById('editNote').value.trim();
+      if (kind === 'sport') entry.type = document.getElementById('editType').value;
+      editing = null;
+      closeModal('editModal');
+      save();
+    }
+
+    async function deleteLog(kind, id) {
+      const ok = await askConfirm('למחוק את הרשומה הזו? אפשר לבטל מיד אחר כך.');
+      if (!ok) return;
+      rememberUndo('הרשומה נמחקה');
+      state[kind].logs = state[kind].logs.filter(function (item) { return item.id !== id; });
+      if (kind === 'sport') state.sport.totalSessions = state.sport.logs.length;
+      if (kind === 'diet' && state.diet.logs[0]) state.diet.weight.current = state.diet.logs[0].kg;
+      save();
+    }
+
+    async function clearTabLogs(kind) {
+      const labels = { torah: 'תורה', cyber: 'סייבר', diet: 'שקילות', sport: 'ספורט' };
+      const ok = await askConfirm('לנקות את יומן ' + labels[kind] + '? אפשר לבטל מיד אחר כך.');
+      if (!ok) return;
+      rememberUndo('היומן נוקה');
+      state[kind].logs = [];
+      if (kind === 'sport') state.sport.totalSessions = 0;
+      save();
+    }
+
+    async function resetCyberProgress() {
+      const ok = await askConfirm('לאפס את שלבי הקורס ל-0? שם הקורס והיומן יישארו.');
+      if (!ok) return;
+      rememberUndo('התקדמות הקורס אופסה');
+      state.cyber.completedUnits = 0;
+      save();
+    }
+
+    async function resetAllData() {
+      const ok = await askConfirm('לאפס את כל הנתונים באפליקציה? מומלץ להוריד גיבוי קודם.');
+      if (!ok) return;
+      rememberUndo('כל הנתונים אופסו');
+      const running = state.running;
+      state = defaultState();
+      state.running = running;
+      closeModal('backupModal');
+      save();
+    }
+
+    function celebrate(key, title, msg) {
+      if (state.milestones[key]) return;
+      state.milestones[key] = true;
+      persist();
+      document.getElementById('celTitle').textContent = title;
+      document.getElementById('celMsg').textContent = msg;
+      document.getElementById('celebrateModal').classList.add('show');
+      launchConfetti();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('show');
+    }
+
+    function openBackup() {
+      document.getElementById('jsonBox').value = JSON.stringify(state, null, 2);
+      document.getElementById('backupModal').classList.add('show');
+    }
+
+    async function copyJson() {
+      const text = JSON.stringify(state, null, 2);
+      document.getElementById('jsonBox').value = text;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (err) {
+        document.getElementById('jsonBox').select();
+      }
+    }
+
+    function downloadJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'habit-hub-backup-' + getLocalDateStr(0) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function applyImported(parsed) {
+      const ok = await askConfirm('לשחזר את הגיבוי ולהחליף את הנתונים במכשיר?');
+      if (!ok) return;
+      rememberUndo('הגיבוי שוחזר');
+      state = migrateState(parsed);
+      closeModal('backupModal');
+      save();
+    }
+
+    async function importJson() {
+      try {
+        const parsed = JSON.parse(document.getElementById('jsonBox').value);
+        await applyImported(parsed);
+      } catch (err) {
+        await askConfirm('ה-JSON לא תקין. לבדוק שוב את התוכן בתיבה?');
+      }
+    }
+
+    function importJsonFile(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          document.getElementById('jsonBox').value = JSON.stringify(parsed, null, 2);
+          applyImported(parsed);
+        } catch (err) {
+          askConfirm('קובץ ה-JSON לא תקין.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const colors = ['#f59e0b', '#06b6d4', '#10b981', '#f97316', '#f8fafc'];
+      const bits = Array.from({ length: 90 }, function () {
+        return {
+          x: Math.random() * window.innerWidth,
+          y: -20 - Math.random() * 80,
+          r: 4 + Math.random() * 5,
+          c: colors[Math.floor(Math.random() * colors.length)],
+          v: 2 + Math.random() * 3.5,
+          a: Math.random() * Math.PI
+        };
+      });
+      const start = Date.now();
+      cancelAnimationFrame(confettiRAF);
+      function frame() {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        bits.forEach(function (b) {
+          b.y += b.v;
+          b.x += Math.sin(b.a) * 1.2;
+          b.a += 0.05;
+          ctx.fillStyle = b.c;
+          ctx.fillRect(b.x, b.y, b.r, b.r * 1.4);
+        });
+        if (Date.now() - start < 2200) confettiRAF = requestAnimationFrame(frame);
+        else ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      }
+      frame();
+    }
+
+    function registerWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+      });
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { switchTab(btn.getAttribute('data-tab')); });
+    });
+    document.querySelectorAll('#sportChips .chip').forEach(function (chip) {
+      chip.addEventListener('click', function () { setSportType(chip.getAttribute('data-type')); });
+    });
+    document.getElementById('confirmYes').addEventListener('click', function () { resolveConfirm(true); });
+    document.getElementById('confirmNo').addEventListener('click', function () { resolveConfirm(false); });
+    document.getElementById('shortSave').addEventListener('click', function () { resolveShortSession(true); });
+    document.getElementById('shortDiscard').addEventListener('click', function () { resolveShortSession(false); });
+
+    if (checkTorahStreak()) persist();
+    persist();
+    render();
+    setInterval(function () {
+      ['torah', 'cyber', 'sport'].forEach(renderTimer);
+    }, 250);
+    registerWorker();
+  </script>
+</body>
+</html>

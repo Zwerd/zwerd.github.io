@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>חדר הפיקוד האישי</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #151e32;
+      --card-2: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #26334d;
+      --accent: #f59e0b;
+      --accent-glow: rgba(245, 158, 11, 0.25);
+      --ok: #10b981;
+      --danger: #ef4444;
+    }
+    body[data-theme="torah"] { --accent: #f59e0b; --accent-glow: rgba(245, 158, 11, 0.22); }
+    body[data-theme="cyber"] { --accent: #06b6d4; --accent-glow: rgba(6, 182, 212, 0.22); }
+    body[data-theme="diet"]  { --accent: #10b981; --accent-glow: rgba(16, 185, 129, 0.22); }
+    body[data-theme="sport"] { --accent: #f97316; --accent-glow: rgba(249, 115, 22, 0.22); }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 14px 96px;
+      transition: background 0.3s ease;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    header h1 { font-size: 1.25rem; margin: 0; letter-spacing: -0.3px; }
+    .backup-trigger {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .quote-card {
+      background: linear-gradient(135deg, var(--card), var(--card-2));
+      border: 1px solid var(--accent);
+      box-shadow: 0 0 18px var(--accent-glow);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 0.94rem;
+      line-height: 1.45;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      margin: 0 0 4px;
+      font-size: 1.12rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sub { color: var(--muted); font-size: 0.84rem; margin: 0 0 14px; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .stat b { display: block; font-size: 1.25rem; color: var(--accent); }
+    .stat span { font-size: 0.78rem; color: var(--muted); }
+
+    .meter-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .meter-wrap {
+      background: var(--card-2);
+      border-radius: 999px;
+      height: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #fff5);
+      background-color: var(--accent);
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(.22,1,.36,1);
+    }
+
+    .timer-display {
+      font-size: 2.5rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      margin: 8px 0 14px;
+      letter-spacing: 1px;
+      color: var(--text);
+    }
+    .timer-display.running {
+      color: var(--accent);
+      text-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: var(--accent); color: #090d16; flex: 1; }
+    .btn-stop {
+      background: var(--danger);
+      color: #fff;
+      flex: 1;
+      animation: pulseBtn 1.5s infinite;
+    }
+    @keyframes pulseBtn {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+    .btn-sec {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    input, textarea {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 0.92rem;
+    }
+    input:focus, textarea:focus { outline: 1px solid var(--accent); }
+
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .chip {
+      background: var(--card-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.selected {
+      background: var(--accent);
+      color: #090d16;
+      border-color: var(--accent);
+    }
+
+    .check-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .check-row.done { border-color: var(--ok); background: rgba(16, 185, 129, 0.1); }
+
+    .log-list { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 8px; }
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      padding: 6px 0;
+      color: var(--muted);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      z-index: 40;
+    }
+    .nav-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 4px;
+      font-size: 0.78rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      border-radius: 10px;
+    }
+    .nav-btn .ico { font-size: 1.25rem; }
+    .nav-btn.active { color: var(--accent); background: rgba(255,255,255,0.04); }
+
+    /* Celebration Modal & Confetti */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+    }
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 80;
+      padding: 20px;
+    }
+    .modal.show { display: flex; }
+    .modal-box {
+      background: var(--card);
+      border: 2px solid var(--accent);
+      border-radius: 20px;
+      padding: 24px 20px;
+      text-align: center;
+      width: 100%;
+      max-width: 400px;
+      animation: pop 0.4s cubic-bezier(.2,1.4,.4,1);
+    }
+    @keyframes pop {
+      from { transform: scale(0.7); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .trophy { font-size: 3.4rem; margin-bottom: 8px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body data-theme="torah">
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="wrap">
+    <header>
+      <h1>מרכז ההתמדה</h1>
+      <button class="backup-trigger" onclick="openBackup()">גיבוי JSON ⚙️</button>
+    </header>
+
+    <div id="quoteBox" class="quote-card"></div>
+
+    <!-- 1. תורה -->
+    <section id="tab-torah" class="card">
+      <h2>לימוד תורה <span>🔥 רצף קשיח</span></h2>
+      <p class="sub">90 יום ללא דילוג (יעד יומי: שעתיים). פספוס יום מאפס את הרצף.</p>
+
+      <div class="stats">
+        <div class="stat"><b id="torahStreak">0</b><span>רצף נוכחי</span></div>
+        <div class="stat"><b id="torahBest">0</b><span>שיא רצף</span></div>
+        <div class="stat"><b id="torahToday">0/120</b><span>דק׳ היום</span></div>
+      </div>
+
+      <div class="meter-label">
+        <span>התקדמות לאתגר 90 יום</span>
+        <span id="torahPctLabel">0%</span>
+      </div>
+      <div class="meter-wrap"><div id="torahMeter" class="meter-fill"></div></div>
+
+      <div class="timer-display" id="torahTimer">00:00:00</div>
+      <input id="torahNote" placeholder="מה לומדים עכשיו? (מסכת / דף / הלכה)" style="margin-bottom:10px" />
+      <div class="row">
+        <button id="torahBtn" class="btn-primary" onclick="toggleTimer('torah')">התחל לימוד ▶</button>
+        <button class="btn-sec" onclick="markTorahDay(true)">סמן יום הושלם ✓</button>
+      </div>
+      <div id="torahLog" class="log-list"></div>
+    </section>
+
+    <!-- 2. סייבר -->
+    <section id="tab-cyber" class="card hidden">
+      <h2>סייבר ומחקר נוזקות <span>🛡️</span></h2>
+      <p class="sub">התקדמות מצטברת — גם חצי שעה ביום בונה שליטה.</p>
+
+      <div class="row" style="margin-bottom:12px">
+        <input id="cyberCourse" placeholder="שם הקורס (למשל: MRE)" style="flex:2" />
+        <input id="cyberTotal" type="number" min="1" placeholder="פרקים" style="flex:1" />
+        <button class="btn-sec" onclick="saveCyberCourse()">עדכן</button>
+      </div>
+
+      <div class="meter-label">
+        <span id="cyberCourseLabel">התקדמות בקורס</span>
+        <span id="cyberPctLabel">0%</span>
+      </div>
+      <div class="meter-wrap"><div id="cyberMeter" class="meter-fill"></div></div>
+
+      <div class="stats">
+        <div class="stat"><b id="cyberDone">0</b><span>שלבים הושלמו</span></div>
+        <div class="stat"><b id="cyberToday">0/30</b><span>דק׳ היום</span></div>
+        <div class="stat"><b id="cyberTotalHours">0h</b><span>סה״כ שעות</span></div>
+      </div>
+
+      <div class="timer-display" id="cyberTimer">00:00:00</div>
+      <div class="row">
+        <button id="cyberBtn" class="btn-primary" onclick="toggleTimer('cyber')">התחל מחקר ▶</button>
+        <button class="btn-sec" onclick="changeCyberUnit(1)">+ שלב הושלם</button>
+      </div>
+      <div id="cyberLog" class="log-list"></div>
+    </section>
+
+    <!-- 3. דיאטה -->
+    <section id="tab-diet" class="card hidden">
+      <h2>תזונה ודיאטה <span>🥗</span></h2>
+      <p class="sub">עקביות יומית בלי לאפס את הכל על מעידה אחת.</p>
+
+      <div class="check-row" id="chkFast" onclick="toggleDietCheck('fast')">
+        <span>⏱️ צום עד הצהריים</span><b id="chkFastVal">⬜</b>
+      </div>
+      <div class="check-row" id="chkNoSugar" onclick="toggleDietCheck('noSugar')">
+        <span>🚫 ללא מתוקים / סוכר</span><b id="chkNoSugarVal">⬜</b>
+      </div>
+      <div class="check-row" id="chkClean" onclick="toggleDietCheck('clean')">
+        <span>🐟 ארוחות נקיות (חלבון וירקות)</span><b id="chkCleanVal">⬜</b>
+      </div>
+
+      <div style="margin-top:16px">
+        <div class="meter-label">
+          <span>התקדמות משקל ליעד</span>
+          <span id="weightPctLabel">0%</span>
+        </div>
+        <div class="meter-wrap"><div id="weightMeter" class="meter-fill"></div></div>
+        <div class="row" style="margin-bottom:8px">
+          <input id="wStart" type="number" step="0.1" placeholder="התחלה (ק״ג)" style="flex:1" />
+          <input id="wCurr" type="number" step="0.1" placeholder="עכשווי (ק״ג)" style="flex:1" />
+          <input id="wGoal" type="number" step="0.1" placeholder="יעד (ק״ג)" style="flex:1" />
+        </div>
+        <button class="btn-primary" style="width:100%" onclick="saveWeight()">עדכן שקילה ⚖️</button>
+      </div>
+      <div id="dietLog" class="log-list"></div>
+    </section>
+
+    <!-- 4. ספורט -->
+    <section id="tab-sport" class="card hidden">
+      <h2>ספורט ואימונים <span>💪</span></h2>
+      <p class="sub">בחר סוג אימון והפעל טיימר או רשום אימון מהיר.</p>
+
+      <div class="chips" id="sportChips">
+        <div class="chip selected" data-type="מתח">מתח</div>
+        <div class="chip" data-type="מקבילים">מקבילים</div>
+        <div class="chip" data-type="מדרגות">מדרגות</div>
+        <div class="chip" data-type="ליבה / בטן">ליבה / בטן</div>
+        <div class="chip" data-type="אימון מלא">אימון מלא</div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b id="sportCount">0</b><span>אימונים</span></div>
+        <div class="stat"><b id="sportPct">0%</b><span>יעד 90</span></div>
+        <div class="stat"><b id="sportToday">0m</b><span>היום</span></div>
+      </div>
+
+      <div class="meter-wrap"><div id="sportMeter" class="meter-fill"></div></div>
+      <div class="timer-display" id="sportTimer">00:00:00</div>
+      <div class="row">
+        <button id="sportBtn" class="btn-primary" onclick="toggleTimer('sport')">התחל אימון ▶</button>
+        <button class="btn-sec" onclick="quickSportLog()">+ רישום מהיר</button>
+      </div>
+      <div id="sportLog" class="log-list"></div>
+    </section>
+  </div>
+
+  <!-- סרגל ניווט תחתון -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="torah"><span class="ico">📖</span>תורה</button>
+    <button class="nav-btn" data-tab="cyber"><span class="ico">💻</span>סייבר</button>
+    <button class="nav-btn" data-tab="diet"><span class="ico">🥗</span>דיאטה</button>
+    <button class="nav-btn" data-tab="sport"><span class="ico">💪</span>ספורט</button>
+  </nav>
+
+  <!-- מודאל חגיגה -->
+  <div id="celebrateModal" class="modal" onclick="closeModal('celebrateModal')">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="trophy">🏆</div>
+      <h2 id="celTitle" style="justify-content:center; margin-bottom:8px">יעד הושג!</h2>
+      <p id="celMsg" style="color:var(--muted); margin-bottom:18px"></p>
+      <button class="btn-primary" style="width:100%" onclick="closeModal('celebrateModal')">ממשיכים בכל הכוח 🔥</button>
+    </div>
+  </div>
+
+  <!-- מודאל גיבוי JSON -->
+  <div id="backupModal" class="modal" onclick="closeModal('backupModal')">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h2 style="justify-content:center; margin-bottom:10px">גיבוי ושחזור JSON</h2>
+      <textarea id="jsonBox" rows="6" placeholder="ה-JSON שלך יופיע כאן..."></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn-primary" onclick="copyJson()">העתק גיבוי</button>
+        <button class="btn-sec" onclick="importJson()">שחזר מהתיבה</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY = 'command_center_v2';
+    const QUOTES = {
+      torah: [
+        'רצף אמיתי נבנה בדיוק ביום שבו הכי פחות מתחשק לפתוח ספר.',
+        'אל תסתכל על כל ה-90 יום — תשמור על הרצף חי היום.',
+        'כל יום נוסף ברצף הופך את ההתמדה להרגל שאי אפשר לשבור.'
+      ],
+      cyber: [
+        'חצי שעה ממוקדת של מחקר ביום שווה יותר ממרתון פעם בחודש.',
+        'כל שלב בקורס מקרב אותך לשליטה מלאה — תתקדם עוד אחוז אחד היום.',
+        'עקביות שקטה מנצחת כישרון שלא מתמיד.'
+      ],
+      diet: [
+        'משמעת שומרת עליך כשההתלהבות של היום הראשון יורדת.',
+        'הארוחה הבאה היא תמיד הזדמנות נקייה לנצח.',
+        'לא צריך מושלמות — צריך לחזור למסלול מיד.'
+      ],
+      sport: [
+        'האימון הכי חשוב הוא זה שעשית כשהיית עייף.',
+        'הגוף משתנה ממה שחוזר על עצמו, לא ממה שקורה פעם ב.',
+        'עוד סט אחד, עוד אימון אחד — הכוח נבנה בשקט.'
+      ]
+    };
+
+    function getLocalDateStr(offsetDays = 0) {
+      const d = new Date(Date.now() + offsetDays * 86400000);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function defaultState() {
+      return {
+        activeTab: 'torah',
+        running: { torah: null, cyber: null, sport: null },
+        milestones: {},
+        torah: { streak: 0, best: 0, dailyGoal: 120, lastCompleted: null, logs: [] },
+        cyber: { courseName: 'MRE', totalUnits: 20, completedUnits: 0, logs: [] },
+        diet: { checks: {}, weight: { start: 100, current: 100, goal: 80 }, logs: [] },
+        sport: { selectedType: 'מתח', totalSessions: 0, logs: [] }
+      };
+    }
+
+    let state = (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(KEY));
+        return saved ? { ...defaultState(), ...saved } : defaultState();
+      } catch { return defaultState(); }
+    })();
+
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      render();
+    }
+
+    function checkTorahStreak() {
+      const last = state.torah.lastCompleted;
+      if (!last) return;
+      if (last !== getLocalDateStr(0) && last !== getLocalDateStr(-1)) {
+        state.torah.streak = 0;
+      }
+    }
+
+    function fmtMs(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      const h = String(Math.floor(s / 3600)).padStart(2, '0');
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+      const sec = String(s % 60).padStart(2, '0');
+      return `${h}:${m}:${sec}`;
+    }
+
+    function toggleTimer(kind) {
+      const now = Date.now();
+      if (!state.running[kind]) {
+        state.running[kind] = now;
+        save();
+        return;
+      }
+      const mins = Math.max(1, Math.round((now - state.running[kind]) / 60000));
+      state.running[kind] = null;
+      const today = getLocalDateStr(0);
+
+      if (kind === 'torah') {
+        const note = document.getElementById('torahNote').value.trim();
+        state.torah.logs.unshift({ date: today, mins, note });
+        document.getElementById('torahNote').value = '';
+        const todayTotal = state.torah.logs.filter(x => x.date === today).reduce((a, b) => a + b.mins, 0);
+        if (todayTotal >= state.torah.dailyGoal) markTorahDay(false);
+      } else if (kind === 'cyber') {
+        state.cyber.logs.unshift({ date: today, mins });
+      } else if (kind === 'sport') {
+        state.sport.totalSessions += 1;
+        state.sport.logs.unshift({ date: today, mins, type: state.sport.selectedType });
+        checkSportMilestone();
+      }
+      save();
+    }
+
+    function markTorahDay(shouldSave = true) {
+      checkTorahStreak();
+      const today = getLocalDateStr(0);
+      if (state.torah.lastCompleted !== today) {
+        state.torah.streak = (state.torah.lastCompleted === getLocalDateStr(-1)) ? state.torah.streak + 1 : 1;
+        state.torah.lastCompleted = today;
+        if (state.torah.streak > state.torah.best) state.torah.best = state.torah.streak;
+        const s = state.torah.streak;
+        if ([7, 15, 30, 60, 90].includes(s)) {
+          celebrate(`torah_${s}`, `${s} ימים ברצף בתורה!`, s === 15 ? 'עברת את מחסום השבועיים בלי להישבר. הרצף חי ובועט!' : 'התמדה אדירה — ממשיכים קדימה!');
+        }
+      }
+      if (shouldSave) save();
+    }
+
+    function saveCyberCourse() {
+      const name = document.getElementById('cyberCourse').value.trim();
+      const total = parseInt(document.getElementById('cyberTotal').value, 10);
+      if (name) state.cyber.courseName = name;
+      if (total > 0) state.cyber.totalUnits = total;
+      save();
+    }
+
+    function changeCyberUnit(delta) {
+      state.cyber.completedUnits = Math.max(0, Math.min(state.cyber.totalUnits, state.cyber.completedUnits + delta));
+      const pct = Math.round((state.cyber.completedUnits / state.cyber.totalUnits) * 100);
+      [25, 50, 75, 100].forEach(m => {
+        if (pct >= m) celebrate(`cyber_${state.cyber.courseName}_${m}`, `${m}% ב-${state.cyber.courseName}!`, 'כל שלב מקרב אותך ליעד.');
+      });
+      save();
+    }
+
+    function toggleDietCheck(field) {
+      const today = getLocalDateStr(0);
+      if (!state.diet.checks[today]) state.diet.checks[today] = {};
+      state.diet.checks[today][field] = !state.diet.checks[today][field];
+      save();
+    }
+
+    function saveWeight() {
+      const s

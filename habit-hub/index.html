@@ -352,6 +352,28 @@
     .home-done { margin-top: 16px; }
     .home-done h3 { margin: 0 0 8px; font-size: 0.9rem; color: var(--muted); font-weight: 700; }
     .home-done .home-item { opacity: 0.78; }
+    .sport-exercise {
+      width: 100%;
+      text-align: right;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+    .sport-exercise.selected {
+      border-color: var(--accent);
+      background: rgba(249, 115, 22, 0.12);
+    }
+    .sport-exercise small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+    }
     header h1 { cursor: pointer; }
 
     .bottom-nav {
@@ -576,15 +598,10 @@
 
     <section id="tab-sport" class="card hidden">
       <h2>ספורט ואימונים</h2>
-      <p class="sub">בחר סוג אימון והפעל טיימר או רשום אימון מהיר.</p>
+      <p class="sub">בחר שריר, אחר כך תרגיל, והפעל טיימר או רשום אימון מהיר.</p>
 
-      <div class="chips" id="sportChips">
-        <button class="chip selected" type="button" data-type="מתח">מתח</button>
-        <button class="chip" type="button" data-type="מקבילים">מקבילים</button>
-        <button class="chip" type="button" data-type="מדרגות">מדרגות</button>
-        <button class="chip" type="button" data-type="ליבה / בטן">ליבה / בטן</button>
-        <button class="chip" type="button" data-type="אימון מלא">אימון מלא</button>
-      </div>
+      <div class="chips" id="sportChips"></div>
+      <div id="sportExercises"></div>
 
       <div class="stats">
         <div class="stat"><b id="sportCount">0</b><span>אימונים</span></div>
@@ -774,14 +791,8 @@
         <input id="editNote" />
       </div>
       <div class="field hidden" id="editTypeWrap">
-        <label for="editType">סוג אימון</label>
-        <select id="editType">
-          <option>מתח</option>
-          <option>מקבילים</option>
-          <option>מדרגות</option>
-          <option>ליבה / בטן</option>
-          <option>אימון מלא</option>
-        </select>
+        <label for="editType">תרגיל</label>
+        <select id="editType"></select>
       </div>
       <div class="field hidden" id="editKgWrap">
         <label for="editKg">משקל (ק״ג)</label>
@@ -804,7 +815,58 @@
 
   <script>
     const KEY = 'command_center_v2';
-    const SCHEMA_VERSION = 8;
+    const SCHEMA_VERSION = 9;
+    const SPORT_GROUPS = [
+      {
+        id: 'back',
+        label: 'גב',
+        exercises: [
+          { name: 'מתח, כפות ידיים קדימה', hint: 'התרגיל העיקרי לגב.' },
+          { name: 'מתח שלילי', hint: 'עולים בקפיצה ויורדים לאט, אם מתח מלא עדיין קשה.' }
+        ]
+      },
+      {
+        id: 'chest',
+        label: 'חזה',
+        exercises: [
+          { name: 'שכיבות סמיכה רחבות', hint: 'התרגיל שבונה חזה גדול בבית.' },
+          { name: 'שכיבות סמיכה עם רגליים על הגבהה', hint: 'יותר חלק עליון של החזה.' },
+          { name: 'מקבילים, גוף נוטה קדימה', hint: 'יותר חלק תחתון של החזה.' }
+        ]
+      },
+      {
+        id: 'triceps',
+        label: 'יד אחורית',
+        exercises: [
+          { name: 'מקבילים, גוף ישר', hint: 'עובד חזק על היד האחורית.' },
+          { name: 'שכיבות סמיכה צרות', hint: 'ידיים קרובות, המרפקים ליד הגוף.' }
+        ]
+      },
+      {
+        id: 'biceps',
+        label: 'יד קדמית',
+        exercises: [
+          { name: 'מתח הפוך, כפות ידיים אליך', hint: 'בלי משקולות זה התרגיל העיקרי ליד הקדמית.' }
+        ]
+      },
+      {
+        id: 'core',
+        label: 'ליבה',
+        exercises: [
+          { name: 'פלאנק', hint: 'על המזרן, גוף ישר מהראש עד העקבים.' },
+          { name: 'כפיפות בטן', hint: 'תנועה קצרה ומבוקרת, בלי למשוך בצוואר.' },
+          { name: 'הרמות רגליים בשכיבה', hint: 'גב תחתון צמוד למזרן.' }
+        ]
+      },
+      {
+        id: 'full',
+        label: 'אימון מלא',
+        exercises: [
+          { name: 'אימון מלא', hint: 'כמה שרירים באותו אימון.' }
+        ]
+      }
+    ];
+    const SPORT_LEGACY_TYPES = ['מתח', 'מקבילים', 'מדרגות', 'ליבה / בטן', 'אימון מלא'];
     const HOME_LISTS = [
       { id: 'fix', label: 'תיקונים' },
       { id: 'clean', label: 'ניקיון' },
@@ -931,6 +993,49 @@
       return y + '-' + m + '-' + day;
     }
 
+    function sportGroupById(id) {
+      return SPORT_GROUPS.find(function (group) { return group.id === id; }) || null;
+    }
+
+    function allSportExercises() {
+      const names = [];
+      SPORT_GROUPS.forEach(function (group) {
+        group.exercises.forEach(function (exercise) { names.push(exercise.name); });
+      });
+      return names;
+    }
+
+    function groupIdForExercise(name) {
+      const found = SPORT_GROUPS.find(function (group) {
+        return group.exercises.some(function (exercise) { return exercise.name === name; });
+      });
+      if (found) return found.id;
+      if (name === 'מתח') return 'back';
+      if (name === 'מקבילים') return 'triceps';
+      if (name === 'ליבה / בטן') return 'core';
+      if (name === 'אימון מלא') return 'full';
+      return 'back';
+    }
+
+    function resolveSportExercise(name) {
+      if (allSportExercises().indexOf(name) >= 0) return name;
+      if (name === 'מתח') return 'מתח, כפות ידיים קדימה';
+      if (name === 'מקבילים') return 'מקבילים, גוף ישר';
+      if (name === 'ליבה / בטן') return 'כפיפות בטן';
+      if (name === 'אימון מלא') return 'אימון מלא';
+      const group = sportGroupById(groupIdForExercise(name));
+      return group ? group.exercises[0].name : 'מתח, כפות ידיים קדימה';
+    }
+
+    function syncSportSelection(sport) {
+      const type = resolveSportExercise(sport.selectedType);
+      const group = sportGroupById(sport.selectedGroup);
+      const typeFitsGroup = group && group.exercises.some(function (exercise) { return exercise.name === type; });
+      sport.selectedType = type;
+      sport.selectedGroup = typeFitsGroup ? group.id : groupIdForExercise(type);
+      return sport;
+    }
+
     function defaultState() {
       return {
         schemaVersion: SCHEMA_VERSION,
@@ -942,7 +1047,7 @@
         eyes: { streak: 0, best: 0, lastCompleted: null, startedOn: null, days: {} },
         cyber: { courseName: 'MRE', totalUnits: 20, completedUnits: 0, logs: [] },
         diet: { checks: {}, weight: { start: 100, current: 100, goal: 80 }, logs: [] },
-        sport: { selectedType: 'מתח', totalSessions: 0, startedOn: null, logs: [] },
+        sport: { selectedGroup: 'back', selectedType: 'מתח, כפות ידיים קדימה', totalSessions: 0, startedOn: null, logs: [] },
         success: { logs: [] },
         home: { list: 'fix', items: [] },
         stats: { range: 30, series: { torah: true, tefillot: true, eyes: true, cyber: false, diet: false, sport: false, success: true } }
@@ -988,7 +1093,7 @@
           next.mins = next.seconds / 60;
         }
         if (kind === 'torah') next.note = item.note ? String(item.note) : '';
-        if (kind === 'sport') next.type = item.type || 'מתח';
+        if (kind === 'sport') next.type = item.type ? String(item.type) : 'מתח, כפות ידיים קדימה';
         if (kind === 'success') {
           next.time = item.time || '12:00';
           next.text = item.text ? String(item.text) : '';
@@ -1121,12 +1226,13 @@
           },
           logs: normalizeLogs(diet.logs, 'diet')
         },
-        sport: {
-          selectedType: sport.selectedType || 'מתח',
+        sport: syncSportSelection({
+          selectedGroup: sport.selectedGroup,
+          selectedType: sport.selectedType,
           totalSessions: Math.max(0, Number(sport.totalSessions) || 0),
           startedOn: sport.startedOn || null,
           logs: normalizeLogs(sport.logs, 'sport')
-        },
+        }),
         success: {
           logs: normalizeLogs(success.logs, 'success')
         },
@@ -1458,7 +1564,7 @@
         id: uid(),
         date: date || getLocalDateStr(0),
         seconds: Math.max(0, Math.floor(Number(seconds) || 0)),
-        type: state.sport.selectedType || 'מתח'
+        type: state.sport.selectedType || 'מתח, כפות ידיים קדימה'
       }));
       state.sport.totalSessions = state.sport.logs.length;
       rememberStart(state.sport, date || getLocalDateStr(0));
@@ -1991,9 +2097,33 @@
       render();
     }
 
-    function setSportType(type) {
-      state.sport.selectedType = type;
+    function setSportGroup(groupId) {
+      const group = sportGroupById(groupId);
+      if (!group) return;
+      state.sport.selectedGroup = group.id;
+      if (!group.exercises.some(function (exercise) { return exercise.name === state.sport.selectedType; })) {
+        state.sport.selectedType = group.exercises[0].name;
+      }
       save();
+    }
+
+    function setSportType(type) {
+      state.sport.selectedType = resolveSportExercise(type);
+      state.sport.selectedGroup = groupIdForExercise(state.sport.selectedType);
+      save();
+    }
+
+    function fillSportTypeOptions(current) {
+      const select = document.getElementById('editType');
+      const names = allSportExercises().slice();
+      SPORT_LEGACY_TYPES.forEach(function (name) {
+        if (names.indexOf(name) < 0) names.push(name);
+      });
+      if (current && names.indexOf(current) < 0) names.push(current);
+      select.innerHTML = names.map(function (name) {
+        return '<option>' + escapeHtml(name) + '</option>';
+      }).join('');
+      select.value = current || names[0];
     }
 
     function escapeHtml(text) {
@@ -2106,9 +2236,16 @@
         return escapeHtml(e.date) + ' · ' + e.kg + ' ק״ג';
       });
 
-      document.querySelectorAll('#sportChips .chip').forEach(function (chip) {
-        chip.classList.toggle('selected', chip.getAttribute('data-type') === state.sport.selectedType);
-      });
+      syncSportSelection(state.sport);
+      document.getElementById('sportChips').innerHTML = SPORT_GROUPS.map(function (group) {
+        return '<button class="chip' + (group.id === state.sport.selectedGroup ? ' selected' : '') + '" type="button" data-group="' + group.id + '">' + group.label + '</button>';
+      }).join('');
+      const activeGroup = sportGroupById(state.sport.selectedGroup) || SPORT_GROUPS[0];
+      document.getElementById('sportExercises').innerHTML = activeGroup.exercises.map(function (exercise) {
+        const on = exercise.name === state.sport.selectedType;
+        return '<button class="sport-exercise' + (on ? ' selected' : '') + '" type="button" data-exercise="' + escapeHtml(exercise.name) + '">' +
+          escapeHtml(exercise.name) + '<small>' + escapeHtml(exercise.hint) + '</small></button>';
+      }).join('');
       const sportPastGoal = state.sport.totalSessions >= 90;
       const sportPct = sportPastGoal ? 100 : Math.max(0, Math.min(100, Math.round((state.sport.totalSessions / 90) * 100)));
       document.getElementById('sportCount').textContent = state.sport.totalSessions;
@@ -2145,7 +2282,7 @@
       document.getElementById('editTextWrap').classList.toggle('hidden', kind !== 'success');
       if (kind !== 'diet' && kind !== 'success') document.getElementById('editSeconds').value = logSeconds(entry);
       if (kind === 'torah') document.getElementById('editNote').value = entry.note || '';
-      if (kind === 'sport') document.getElementById('editType').value = entry.type || 'מתח';
+      if (kind === 'sport') fillSportTypeOptions(entry.type || state.sport.selectedType);
       if (kind === 'diet') document.getElementById('editKg').value = entry.kg;
       if (kind === 'success') {
         document.getElementById('editTime').value = entry.time || '';
@@ -2352,8 +2489,15 @@
     document.querySelectorAll('.nav-btn').forEach(function (btn) {
       btn.addEventListener('click', function () { switchTab(btn.getAttribute('data-tab')); });
     });
-    document.querySelectorAll('#sportChips .chip').forEach(function (chip) {
-      chip.addEventListener('click', function () { setSportType(chip.getAttribute('data-type')); });
+    document.getElementById('sportChips').addEventListener('click', function (event) {
+      const chip = event.target.closest('[data-group]');
+      if (!chip) return;
+      setSportGroup(chip.getAttribute('data-group'));
+    });
+    document.getElementById('sportExercises').addEventListener('click', function (event) {
+      const btn = event.target.closest('[data-exercise]');
+      if (!btn) return;
+      setSportType(btn.getAttribute('data-exercise'));
     });
     document.getElementById('confirmYes').addEventListener('click', function () { resolveConfirm(true); });
     document.getElementById('confirmNo').addEventListener('click', function () { resolveConfirm(false); });

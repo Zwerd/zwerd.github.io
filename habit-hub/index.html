@@ -30,6 +30,7 @@
     body[data-theme="eyes"] { --accent: #38bdf8; --accent-glow: rgba(56, 189, 248, 0.22); }
     body[data-theme="cyber"] { --accent: #06b6d4; --accent-glow: rgba(6, 182, 212, 0.22); }
     body[data-theme="diet"]  { --accent: #10b981; --accent-glow: rgba(16, 185, 129, 0.22); }
+    body[data-theme="weight"] { --accent: #14b8a6; --accent-glow: rgba(20, 184, 166, 0.22); }
     body[data-theme="sport"] { --accent: #f97316; --accent-glow: rgba(249, 115, 22, 0.22); }
     body[data-theme="success"] { --accent: #f472b6; --accent-glow: rgba(244, 114, 182, 0.22); }
     body[data-theme="stats"] { --accent: #e2e8f0; --accent-glow: rgba(226, 232, 240, 0.18); }
@@ -445,6 +446,50 @@
     .field { margin-bottom: 10px; text-align: right; }
     .field label { display: block; color: var(--muted); font-size: 0.8rem; margin-bottom: 4px; }
     .hint { color: var(--muted); font-size: 0.8rem; margin: 8px 0 0; }
+    .date-tools { margin-bottom: 12px; }
+    .date-tools .row { margin-bottom: 8px; }
+    .date-tools input[type="date"] { flex: 1; }
+    .weight-table-wrap,
+    .meal-table-wrap {
+      overflow-x: auto;
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card-2);
+    }
+    .weight-table,
+    .meal-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    .weight-table th,
+    .weight-table td,
+    .meal-table th,
+    .meal-table td {
+      text-align: right;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .weight-table th,
+    .meal-table th {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+    .weight-table tr:last-child td,
+    .meal-table tr:last-child td { border-bottom: 0; }
+    .weight-table .log-actions,
+    .meal-table .log-actions { justify-content: flex-start; }
+    .meal-table td.meal-food { white-space: normal; line-height: 1.35; }
+    @media (max-width: 420px) {
+      .weight-table th,
+      .weight-table td,
+      .meal-table th,
+      .meal-table td { padding: 8px 6px; font-size: 0.8rem; }
+    }
 
     #undoBar {
       position: fixed;
@@ -484,7 +529,7 @@
       <div id="todaySuccess" class="today-success" onclick="switchTab('success')"></div>
     </section>
 
-    <section id="tab-torah" class="card">
+    <section id="tab-torah" class="card hidden">
       <h2>לימוד תורה <span>רצף קשיח</span></h2>
       <p class="sub">90 יום ללא דילוג (יעד יומי: שעתיים). פספוס יום מאפס את הרצף.</p>
 
@@ -577,22 +622,77 @@
         <span>ארוחות נקיות (חלבון וירקות)</span><b id="chkCleanVal">⬜</b>
       </div>
 
-      <div style="margin-top:16px">
-        <div class="meter-label">
-          <span>התקדמות משקל ליעד</span>
-          <span id="weightPctLabel">0%</span>
-        </div>
-        <div class="meter-wrap"><div id="weightMeter" class="meter-fill"></div></div>
-        <div class="row" style="margin-bottom:8px">
-          <input id="wStart" type="number" step="0.1" placeholder="התחלה (ק״ג)" style="flex:1" />
-          <input id="wCurr" type="number" step="0.1" placeholder="עכשווי (ק״ג)" style="flex:1" />
-          <input id="wGoal" type="number" step="0.1" placeholder="יעד (ק״ג)" style="flex:1" />
-        </div>
-        <button class="btn-primary" style="width:100%" type="button" onclick="saveWeight()">עדכן שקילה</button>
+      <h2 style="margin-top:18px">מה אכלתי</h2>
+      <p class="sub">כל ארוחה נכנסת לטבלה עם התאריך.</p>
+      <div class="row" style="margin-bottom:8px">
+        <input id="mealDate" type="date" max="" style="flex:1" />
       </div>
-      <div id="dietLog" class="log-list"></div>
+      <textarea id="mealText" rows="2" placeholder="מה אכלתי?" style="margin-bottom:10px"></textarea>
+      <button class="btn-primary" style="width:100%" type="button" onclick="addMeal()">שמור ארוחה</button>
+      <div class="meal-table-wrap">
+        <table class="meal-table">
+          <thead>
+            <tr>
+              <th>תאריך</th>
+              <th>מה אכלתי</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="mealTableBody"></tbody>
+        </table>
+      </div>
       <div class="tab-tools">
-        <button class="btn-danger" type="button" style="width:100%" onclick="clearTabLogs('diet')">נקה יומן שקילות</button>
+        <button class="btn-danger" type="button" style="width:100%" onclick="clearMeals()">נקה טבלת ארוחות</button>
+      </div>
+    </section>
+
+    <section id="tab-weight" class="card hidden">
+      <h2>משקל</h2>
+      <p class="sub">כל שקילה נכנסת לטבלה עם התאריך. אפשר לרשום עם בגדים ובלי בגדים.</p>
+
+      <div class="stats">
+        <div class="stat"><b id="weightWithoutVal">—</b><span>בלי בגדים</span></div>
+        <div class="stat"><b id="weightWithVal">—</b><span>עם בגדים</span></div>
+        <div class="stat"><b id="weightGoalVal">—</b><span>יעד</span></div>
+      </div>
+
+      <div class="meter-label">
+        <span>התקדמות משקל ליעד</span>
+        <span id="weightPctLabel">0%</span>
+      </div>
+      <div class="meter-wrap"><div id="weightMeter" class="meter-fill"></div></div>
+
+      <div class="chips" id="weightClothes">
+        <button class="chip selected" type="button" data-clothes="without">בלי בגדים</button>
+        <button class="chip" type="button" data-clothes="with">עם בגדים</button>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <input id="wDate" type="date" max="" style="flex:1" />
+        <input id="wKg" type="number" step="0.1" min="1" placeholder="משקל (ק״ג)" style="flex:1" />
+      </div>
+      <button class="btn-primary" style="width:100%; margin-bottom:12px" type="button" onclick="saveWeight()">שמור שקילה</button>
+
+      <div class="row" style="margin-bottom:8px">
+        <input id="wStart" type="number" step="0.1" placeholder="התחלה (ק״ג)" style="flex:1" />
+        <input id="wGoal" type="number" step="0.1" placeholder="יעד (ק״ג)" style="flex:1" />
+        <button class="btn-sec" type="button" onclick="saveWeightGoals()">עדכן יעד</button>
+      </div>
+
+      <div class="weight-table-wrap">
+        <table class="weight-table">
+          <thead>
+            <tr>
+              <th>תאריך</th>
+              <th>משקל</th>
+              <th>סוג</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="weightTableBody"></tbody>
+        </table>
+      </div>
+      <div class="tab-tools">
+        <button class="btn-danger" type="button" style="width:100%" onclick="clearTabLogs('weight')">נקה טבלת משקל</button>
       </div>
     </section>
 
@@ -625,7 +725,7 @@
 
     <section id="tab-tefillot" class="card hidden">
       <h2>תפילות <span>רצף קשיח</span></h2>
-      <p class="sub">שחרית, מנחה וערבית בכל יום. במניין או בלי — העיקר שלא יפוספס אף תפילה. 90 יום.</p>
+      <p class="sub">שחרית, מנחה וערבית בכל יום. במניין או בלי — העיקר שלא יפוספס אף תפילה. 90 יום. אפשר לבחור תאריך ולעדכן גם בדיעבד, למשל אחרי שבת.</p>
       <div class="stats">
         <div class="stat"><b id="tefillotStreak">0</b><span>רצף נוכחי</span></div>
         <div class="stat"><b id="tefillotBest">0</b><span>שיא רצף</span></div>
@@ -636,6 +736,14 @@
         <span id="tefillotPctLabel">0%</span>
       </div>
       <div class="meter-wrap"><div id="tefillotMeter" class="meter-fill"></div></div>
+      <div class="date-tools">
+        <div class="row">
+          <button class="btn-sec" type="button" onclick="setTefillotViewDate(getLocalDateStr(0))">היום</button>
+          <button class="btn-sec" type="button" onclick="setTefillotViewDate(getLocalDateStr(-1))">אתמול</button>
+          <input id="tefillotDate" type="date" />
+        </div>
+        <p class="hint" id="tefillotDateHint"></p>
+      </div>
       <div id="prayerRows"></div>
     </section>
 
@@ -662,7 +770,7 @@
       <h2>הצלחות</h2>
       <p class="sub">תיעוד של רגע טוב: תאריך, שעה, ומה קרה.</p>
       <div class="row" style="margin-bottom:8px">
-        <input id="successDate" type="date" style="flex:1" />
+        <input id="successDate" type="date" max="" style="flex:1" />
         <input id="successTime" type="time" style="flex:1" />
       </div>
       <textarea id="successText" rows="3" placeholder="מה קרה?" style="margin-bottom:10px"></textarea>
@@ -719,6 +827,7 @@
     <button class="nav-btn" type="button" data-tab="eyes"><span class="ico">👁️</span>עיניים</button>
     <button class="nav-btn" type="button" data-tab="cyber"><span class="ico">💻</span>סייבר</button>
     <button class="nav-btn" type="button" data-tab="diet"><span class="ico">🥗</span>דיאטה</button>
+    <button class="nav-btn" type="button" data-tab="weight"><span class="ico">⚖️</span>משקל</button>
     <button class="nav-btn" type="button" data-tab="sport"><span class="ico">💪</span>ספורט</button>
     <button class="nav-btn" type="button" data-tab="success"><span class="ico">⭐</span>הצלחות</button>
     <button class="nav-btn" type="button" data-tab="stats"><span class="ico">📈</span>סטטיסטיקה</button>
@@ -780,7 +889,7 @@
       <h2 style="justify-content:center; margin-bottom:12px">עריכת רשומה</h2>
       <div class="field">
         <label for="editDate">תאריך</label>
-        <input id="editDate" type="date" />
+        <input id="editDate" type="date" max="" />
       </div>
       <div class="field" id="editMinsWrap">
         <label for="editSeconds">שניות</label>
@@ -797,6 +906,13 @@
       <div class="field hidden" id="editKgWrap">
         <label for="editKg">משקל (ק״ג)</label>
         <input id="editKg" type="number" step="0.1" />
+      </div>
+      <div class="field hidden" id="editClothesWrap">
+        <label for="editClothes">סוג שקילה</label>
+        <select id="editClothes">
+          <option value="without">בלי בגדים</option>
+          <option value="with">עם בגדים</option>
+        </select>
       </div>
       <div class="field hidden" id="editTimeWrap">
         <label for="editTime">שעה</label>
@@ -815,7 +931,7 @@
 
   <script>
     const KEY = 'command_center_v2';
-    const SCHEMA_VERSION = 9;
+    const SCHEMA_VERSION = 11;
     const SPORT_GROUPS = [
       {
         id: 'back',
@@ -895,7 +1011,7 @@
     const TORAH_GOAL_SECONDS = 120 * 60;
     const CYBER_GOAL_SECONDS = 30 * 60;
     const SHORT_SESSION_SECONDS = 15;
-    const TABS = ['today', 'home', 'torah', 'tefillot', 'eyes', 'cyber', 'diet', 'sport', 'success', 'stats'];
+    const TABS = ['today', 'home', 'torah', 'tefillot', 'eyes', 'cyber', 'diet', 'weight', 'sport', 'success', 'stats'];
     const PRAYERS = [
       { id: 'shacharit', label: 'שחרית' },
       { id: 'mincha', label: 'מנחה' },
@@ -924,7 +1040,13 @@
       diet: [
         'משמעת שומרת עליך כשההתלהבות של היום הראשון יורדת.',
         'הארוחה הבאה היא תמיד הזדמנות נקייה לנצח.',
-        'לא צריך מושלמות — צריך לחזור למסלול מיד.'
+        'לא צריך מושלמות — צריך לחזור למסלול מיד.',
+        'מה שנרשם בטבלה קל יותר לחזור אליו מחר.'
+      ],
+      weight: [
+        'שקילה קבועה מראה כיוון, גם כשהמספר זז לאט.',
+        'עם בגדים ובלי בגדים — העיקר לרשום את אותו סוג באותם תנאים.',
+        'הטבלה זוכרת כל מדידה, גם כשהיום לא היה מושלם.'
       ],
       sport: [
         'האימון הכי חשוב הוא זה שעשית כשהיית עייף.',
@@ -971,6 +1093,8 @@
     let editing = null;
     let confettiRAF = 0;
     let celebrateQueue = [];
+    let tefillotViewDate = null;
+    let tefillotViewPinned = false;
 
     function uid() {
       return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -992,6 +1116,12 @@
       const m = String(d.getMonth() + 1).padStart(2, '0');
       const day = String(d.getDate()).padStart(2, '0');
       return y + '-' + m + '-' + day;
+    }
+
+    function clampDateToToday(dateStr) {
+      const today = getLocalDateStr(0);
+      const value = String(dateStr || today);
+      return value > today ? today : value;
     }
 
     function shiftDateStr(dateStr, offsetDays) {
@@ -1056,11 +1186,12 @@
         activeTab: 'today',
         running: { torah: null, cyber: null, sport: null },
         milestones: {},
-        torah: { streak: 0, best: 0, dailyGoal: 120, dailyGoalSeconds: TORAH_GOAL_SECONDS, lastCompleted: null, startedOn: null, logs: [], noteHistory: [] },
+        torah: { streak: 0, best: 0, dailyGoal: 120, dailyGoalSeconds: TORAH_GOAL_SECONDS, lastCompleted: null, startedOn: null, logs: [], noteHistory: [], days: {} },
         tefillot: { streak: 0, best: 0, lastCompleted: null, startedOn: null, days: {} },
         eyes: { streak: 0, best: 0, lastCompleted: null, startedOn: null, days: {} },
         cyber: { courseName: 'MRE', totalUnits: 20, completedUnits: 0, logs: [] },
-        diet: { checks: {}, weight: { start: 100, current: 100, goal: 80 }, logs: [] },
+        diet: { checks: {}, meals: [] },
+        weight: { start: 100, current: 100, goal: 80, clothes: 'without', logs: [] },
         sport: { selectedGroup: 'back', selectedType: 'מתח, כפות ידיים קדימה', totalSessions: 0, startedOn: null, logs: [] },
         success: { logs: [] },
         home: { list: 'fix', items: [] },
@@ -1097,9 +1228,9 @@
         const item = asObject(entry);
         const next = {
           id: item.id || uid(),
-          date: item.date || getLocalDateStr(0)
+          date: clampDateToToday(item.date || getLocalDateStr(0))
         };
-        if (kind === 'diet') {
+        if (kind === 'diet' || kind === 'weight') {
           next.kg = Number(item.kg != null ? item.kg : item.weight);
           if (!isFinite(next.kg)) next.kg = 0;
         } else if (kind !== 'success') {
@@ -1108,12 +1239,24 @@
         }
         if (kind === 'torah') next.note = item.note ? String(item.note) : '';
         if (kind === 'sport') next.type = item.type ? String(item.type) : 'מתח, כפות ידיים קדימה';
+        if (kind === 'weight') next.clothes = item.clothes === 'with' ? 'with' : 'without';
         if (kind === 'success') {
           next.time = item.time || '12:00';
           next.text = item.text ? String(item.text) : '';
         }
         return next;
       });
+    }
+
+    function normalizeMeals(meals) {
+      return asArray(meals).map(function (entry) {
+        const item = asObject(entry);
+        return {
+          id: item.id || uid(),
+          date: clampDateToToday(item.date || getLocalDateStr(0)),
+          text: item.text ? String(item.text) : ''
+        };
+      }).filter(function (item) { return !!item.text; });
     }
 
     function normalizeHomeItems(items) {
@@ -1166,6 +1309,30 @@
       return prayerCount(day) === 3;
     }
 
+    function copyTrueDays(srcDays) {
+      const days = {};
+      const src = asObject(srcDays);
+      Object.keys(src).forEach(function (date) {
+        if (src[date] === true) days[date] = true;
+      });
+      return days;
+    }
+
+    function migrateTorahDays(torah, previousVersion) {
+      const days = copyTrueDays(torah.days);
+      if (previousVersion >= 11) return days;
+      if (torah.lastCompleted) {
+        let cursor = torah.lastCompleted;
+        let left = Math.max(1, Number(torah.streak) || 1);
+        while (left > 0) {
+          days[cursor] = true;
+          cursor = shiftDateStr(cursor, -1);
+          left -= 1;
+        }
+      }
+      return days;
+    }
+
     function migrateState(saved) {
       const base = defaultState();
       const src = asObject(saved);
@@ -1178,7 +1345,8 @@
       const success = asObject(src.success);
       const home = asObject(src.home);
       const stats = asObject(src.stats);
-      const weight = asObject(diet.weight);
+      const weightSrc = asObject(src.weight);
+      const legacyWeight = asObject(diet.weight);
       const running = asObject(src.running);
       const tefillotDays = {};
       Object.keys(asObject(tefillot.days)).forEach(function (date) {
@@ -1188,6 +1356,15 @@
       Object.keys(asObject(eyes.days)).forEach(function (date) {
         eyesDays[date] = eyes.days[date] === true ? true : eyes.days[date] === false ? false : null;
       });
+      if (eyes.lastCompleted) {
+        let cursor = eyes.lastCompleted;
+        let left = Math.max(1, Number(eyes.streak) || 1);
+        while (left > 0) {
+          if (eyesDays[cursor] !== false) eyesDays[cursor] = true;
+          cursor = shiftDateStr(cursor, -1);
+          left -= 1;
+        }
+      }
       const series = asObject(stats.series);
       const defaultSeries = base.stats.series;
       const previousVersion = Number(src.schemaVersion) || 0;
@@ -1209,7 +1386,8 @@
           lastCompleted: torah.lastCompleted || null,
           startedOn: torah.startedOn || null,
           logs: normalizeLogs(torah.logs, 'torah'),
-          noteHistory: uniqueNotes(asArray(torah.noteHistory).concat(normalizeLogs(torah.logs, 'torah').map(function (e) { return e.note; })))
+          noteHistory: uniqueNotes(asArray(torah.noteHistory).concat(normalizeLogs(torah.logs, 'torah').map(function (e) { return e.note; }))),
+          days: migrateTorahDays(torah, previousVersion)
         },
         tefillot: {
           streak: Math.max(0, Number(tefillot.streak) || 0),
@@ -1233,12 +1411,14 @@
         },
         diet: {
           checks: asObject(diet.checks),
-          weight: {
-            start: Number(weight.start) || base.diet.weight.start,
-            current: Number(weight.current) || base.diet.weight.current,
-            goal: Number(weight.goal) || base.diet.weight.goal
-          },
-          logs: normalizeLogs(diet.logs, 'diet')
+          meals: normalizeMeals(diet.meals)
+        },
+        weight: {
+          start: Number(weightSrc.start) || Number(legacyWeight.start) || base.weight.start,
+          current: Number(weightSrc.current) || Number(legacyWeight.current) || base.weight.current,
+          goal: Number(weightSrc.goal) || Number(legacyWeight.goal) || base.weight.goal,
+          clothes: weightSrc.clothes === 'with' ? 'with' : 'without',
+          logs: normalizeLogs(Array.isArray(weightSrc.logs) ? weightSrc.logs : diet.logs, 'weight')
         },
         sport: syncSportSelection({
           selectedGroup: sport.selectedGroup,
@@ -1285,6 +1465,7 @@
           .concat([merged.eyes.lastCompleted])
       );
       merged.sport.startedOn = merged.sport.startedOn || earliestDate(merged.sport.logs.map(function (e) { return e.date; }));
+      if (!merged.weight.logs.length) merged.weight.current = Number(merged.weight.start) || 0;
       return merged;
     }
 
@@ -1389,8 +1570,80 @@
       return false;
     }
 
+    function torahGoalSeconds() {
+      return state.torah.dailyGoalSeconds || TORAH_GOAL_SECONDS;
+    }
+
+    function torahDayComplete(date) {
+      return state.torah.days[date] === true || daySeconds(state.torah.logs, date) >= torahGoalSeconds();
+    }
+
+    function torahCompleteDates() {
+      const dates = {};
+      Object.keys(state.torah.days || {}).forEach(function (date) {
+        if (state.torah.days[date] === true) dates[date] = true;
+      });
+      state.torah.logs.forEach(function (entry) {
+        if (entry.date && torahDayComplete(entry.date)) dates[entry.date] = true;
+      });
+      return Object.keys(dates).sort();
+    }
+
+    function recalcHardDays(bucket, isComplete) {
+      const today = getLocalDateStr(0);
+      const yesterday = getLocalDateStr(-1);
+      const completeDates = Object.keys(bucket.days || {}).filter(isComplete).sort();
+      const last = completeDates.length ? completeDates[completeDates.length - 1] : null;
+      const previousStreak = bucket.streak || 0;
+      const previousLast = bucket.lastCompleted;
+      bucket.lastCompleted = last;
+      let streak = 0;
+      if (bucket.days && bucket.days[today] === false) {
+        streak = 0;
+      } else if (last === today || last === yesterday) {
+        let cursor = last;
+        while (isComplete(cursor) && streak < 5000) {
+          streak += 1;
+          cursor = shiftDateStr(cursor, -1);
+        }
+      }
+      bucket.streak = streak;
+      if (streak > bucket.best) bucket.best = streak;
+      if (completeDates.length && (!bucket.startedOn || completeDates[0] < bucket.startedOn)) {
+        bucket.startedOn = completeDates[0];
+      }
+      return { previousStreak: previousStreak, previousLast: previousLast, streak: streak, last: last };
+    }
+
+    function recalcTorahStreak() {
+      if (!state.torah.days) state.torah.days = {};
+      const today = getLocalDateStr(0);
+      const yesterday = getLocalDateStr(-1);
+      const completeDates = torahCompleteDates();
+      const last = completeDates.length ? completeDates[completeDates.length - 1] : null;
+      const previousStreak = state.torah.streak || 0;
+      const previousLast = state.torah.lastCompleted;
+      state.torah.lastCompleted = last;
+      let streak = 0;
+      if (last === today || last === yesterday) {
+        let cursor = last;
+        while (torahDayComplete(cursor) && streak < 5000) {
+          streak += 1;
+          cursor = shiftDateStr(cursor, -1);
+        }
+      }
+      state.torah.streak = streak;
+      if (streak > state.torah.best) state.torah.best = streak;
+      if (completeDates.length && (!state.torah.startedOn || completeDates[0] < state.torah.startedOn)) {
+        state.torah.startedOn = completeDates[0];
+      }
+      return { previousStreak: previousStreak, previousLast: previousLast, streak: streak, last: last };
+    }
+
     function checkTorahStreak() {
-      return checkHardStreak(state.torah);
+      const before = state.torah.streak;
+      recalcTorahStreak();
+      return state.torah.streak !== before;
     }
 
     function completeHardDay(bucket, keyPrefix, titleNoun) {
@@ -1493,7 +1746,7 @@
         const note = document.getElementById('torahNote').value.trim();
         rememberTorahNote(note);
         state.torah.logs.unshift(withCompatDuration({ id: uid(), date: today, seconds: seconds, note: note }));
-        if (todaySeconds(state.torah.logs) >= (state.torah.dailyGoalSeconds || TORAH_GOAL_SECONDS)) markTorahDay(false);
+        maybeTorahProgress(recalcTorahStreak());
       } else if (kind === 'cyber') {
         state.cyber.logs.unshift(withCompatDuration({ id: uid(), date: today, seconds: seconds }));
       } else if (kind === 'sport') {
@@ -1502,26 +1755,32 @@
       save();
     }
 
-    function markTorahDay(shouldSave) {
-      checkTorahStreak();
-      const today = getLocalDateStr(0);
-      if (state.torah.lastCompleted !== today) {
-        maybeComeback('torah', state.torah.lastCompleted, 'תורה');
-        state.torah.streak = (state.torah.lastCompleted === getLocalDateStr(-1)) ? state.torah.streak + 1 : 1;
-        state.torah.lastCompleted = today;
-        rememberStart(state.torah, today);
-        if (state.torah.streak > state.torah.best) state.torah.best = state.torah.streak;
-        const s = state.torah.streak;
-        if (STREAK_MILESTONES.indexOf(s) >= 0) {
-          celebrate(
-            'torah_' + s,
-            s + ' ימים ברצף בתורה!',
-            s === 15 ? 'עברת את מחסום השבועיים בלי להישבר. הרצף חי ובועט!' : 'התמדה אדירה — ממשיכים קדימה!'
-          );
-        }
-        maybeRareStreak('torah', s, 'תורה');
+    function maybeTorahProgress(change) {
+      if (!change || change.streak <= change.previousStreak) {
+        maybeFullDay();
+        return;
       }
+      if (change.previousStreak === 0 && state.torah.best > 0 && change.previousLast) {
+        maybeComeback('torah', change.previousLast, 'תורה');
+      }
+      const s = change.streak;
+      if (STREAK_MILESTONES.indexOf(s) >= 0) {
+        celebrate(
+          'torah_' + s,
+          s + ' ימים ברצף בתורה!',
+          s === 15 ? 'עברת את מחסום השבועיים בלי להישבר. הרצף חי ובועט!' : 'התמדה אדירה — ממשיכים קדימה!'
+        );
+      }
+      maybeRareStreak('torah', s, 'תורה');
       maybeFullDay();
+    }
+
+    function markTorahDay(shouldSave) {
+      const today = getLocalDateStr(0);
+      if (!state.torah.days) state.torah.days = {};
+      state.torah.days[today] = true;
+      const change = recalcTorahStreak();
+      maybeTorahProgress(change);
       if (shouldSave) save();
     }
 
@@ -1556,19 +1815,117 @@
       save();
     }
 
-    function saveWeight() {
-      const start = parseFloat(document.getElementById('wStart').value);
-      const current = parseFloat(document.getElementById('wCurr').value);
-      const goal = parseFloat(document.getElementById('wGoal').value);
-      if (isFinite(start) && start > 0) state.diet.weight.start = start;
-      if (isFinite(goal) && goal > 0) state.diet.weight.goal = goal;
-      if (isFinite(current) && current > 0) {
-        state.diet.weight.current = current;
-        state.diet.logs.unshift({ id: uid(), date: getLocalDateStr(0), kg: current });
+    function sortedMeals() {
+      return state.diet.meals.slice().sort(function (a, b) {
+        if (a.date === b.date) return 0;
+        return a.date < b.date ? 1 : -1;
+      });
+    }
+
+    function addMeal() {
+      const text = document.getElementById('mealText').value.trim();
+      const date = clampDateToToday(document.getElementById('mealDate').value);
+      if (!text) return;
+      state.diet.meals.unshift({ id: uid(), date: date, text: text });
+      document.getElementById('mealText').value = '';
+      save();
+    }
+
+    function openEditMeal(id) {
+      const entry = state.diet.meals.find(function (item) { return item.id === id; });
+      if (!entry) return;
+      editing = { kind: 'meal', id: id };
+      document.getElementById('editDate').max = getLocalDateStr(0);
+      document.getElementById('editDate').value = entry.date;
+      document.getElementById('editMinsWrap').classList.add('hidden');
+      document.getElementById('editNoteWrap').classList.add('hidden');
+      document.getElementById('editTypeWrap').classList.add('hidden');
+      document.getElementById('editKgWrap').classList.add('hidden');
+      document.getElementById('editClothesWrap').classList.add('hidden');
+      document.getElementById('editTimeWrap').classList.add('hidden');
+      document.getElementById('editTextWrap').classList.remove('hidden');
+      document.getElementById('editText').value = entry.text || '';
+      document.getElementById('editModal').classList.add('show');
+    }
+
+    async function deleteMeal(id) {
+      const ok = await askConfirm('למחוק את הארוחה הזו? אפשר לבטל מיד אחר כך.');
+      if (!ok) return;
+      rememberUndo('הארוחה נמחקה');
+      state.diet.meals = state.diet.meals.filter(function (item) { return item.id !== id; });
+      save();
+    }
+
+    async function clearMeals() {
+      const ok = await askConfirm('לנקות את טבלת הארוחות? אפשר לבטל מיד אחר כך.');
+      if (!ok) return;
+      rememberUndo('טבלת הארוחות נוקתה');
+      state.diet.meals = [];
+      save();
+    }
+
+    function clothesLabel(clothes) {
+      return clothes === 'with' ? 'עם בגדים' : 'בלי בגדים';
+    }
+
+    function sortedWeightLogs() {
+      return state.weight.logs.slice().sort(function (a, b) {
+        if (a.date === b.date) return 0;
+        return a.date < b.date ? 1 : -1;
+      });
+    }
+
+    function latestWeight(clothes) {
+      const found = sortedWeightLogs().find(function (entry) { return entry.clothes === clothes; });
+      return found ? found.kg : null;
+    }
+
+    function progressWeight() {
+      const without = latestWeight('without');
+      if (without != null) return without;
+      const withClothes = latestWeight('with');
+      if (withClothes != null) return withClothes;
+      return Number(state.weight.current) || 0;
+    }
+
+    function syncWeightCurrent() {
+      if (!state.weight.logs.length) {
+        state.weight.current = Number(state.weight.start) || 0;
+        return;
       }
+      const current = progressWeight();
+      if (current > 0) state.weight.current = current;
+    }
+
+    function saveWeightGoals() {
+      const start = parseFloat(document.getElementById('wStart').value);
+      const goal = parseFloat(document.getElementById('wGoal').value);
+      if (isFinite(start) && start > 0) state.weight.start = start;
+      if (isFinite(goal) && goal > 0) state.weight.goal = goal;
+      syncWeightCurrent();
+      save();
+    }
+
+    function setWeightClothes(clothes) {
+      state.weight.clothes = clothes === 'with' ? 'with' : 'without';
+      save();
+    }
+
+    function saveWeight() {
+      const kg = parseFloat(document.getElementById('wKg').value);
+      const date = clampDateToToday(document.getElementById('wDate').value);
+      if (!isFinite(kg) || kg <= 0) return;
+      state.weight.logs.unshift({
+        id: uid(),
+        date: date,
+        kg: kg,
+        clothes: state.weight.clothes === 'with' ? 'with' : 'without'
+      });
+      document.getElementById('wKg').value = '';
+      syncWeightCurrent();
       const pct = weightPct();
       [25, 50, 75, 100].forEach(function (m) {
-        if (pct >= m) celebrate('diet_weight_' + m, m + '% בדרך ליעד המשקל!', 'עוד שקילה עקבית מקרבת אותך ל-80 ק״ג.');
+        if (pct >= m) celebrate('diet_weight_' + m, m + '% בדרך ליעד המשקל!', 'עוד שקילה עקבית מקרבת אותך ליעד.');
       });
       save();
     }
@@ -1600,9 +1957,9 @@
     }
 
     function weightPct() {
-      const start = Number(state.diet.weight.start);
-      const current = Number(state.diet.weight.current);
-      const goal = Number(state.diet.weight.goal);
+      const start = Number(state.weight.start);
+      const current = progressWeight();
+      const goal = Number(state.weight.goal);
       const span = start - goal;
       if (!span) return current === goal ? 100 : 0;
       return Math.max(0, Math.min(100, Math.round(((start - current) / span) * 100)));
@@ -1647,13 +2004,107 @@
       hideTorahSuggest();
     }
 
-    function setPrayer(prayerId, mode) {
+    function formatHebrewDate(dateStr) {
+      const parts = String(dateStr || '').split('-');
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0, 0);
+      return new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+    }
+
+    function currentTefillotViewDate() {
       const today = getLocalDateStr(0);
-      if (!state.tefillot.days[today]) state.tefillot.days[today] = normalizePrayerDay({});
-      const current = state.tefillot.days[today][prayerId];
-      state.tefillot.days[today][prayerId] = current === mode ? null : mode;
-      if (prayersComplete(state.tefillot.days[today])) completeHardDay(state.tefillot, 'tefillot_', 'תפילות');
+      if (!tefillotViewPinned) return today;
+      if (!tefillotViewDate || tefillotViewDate > today) {
+        tefillotViewPinned = false;
+        tefillotViewDate = today;
+        return today;
+      }
+      return tefillotViewDate;
+    }
+
+    function setTefillotViewDate(dateStr) {
+      const today = getLocalDateStr(0);
+      const next = clampDateToToday(dateStr);
+      tefillotViewDate = next;
+      tefillotViewPinned = next !== today;
+      render();
+    }
+
+    function tefillotDayComplete(date) {
+      return prayersComplete(state.tefillot.days[date]);
+    }
+
+    function recalcTefillotStreak() {
+      const today = getLocalDateStr(0);
+      const yesterday = getLocalDateStr(-1);
+      const completeDates = Object.keys(state.tefillot.days).filter(tefillotDayComplete).sort();
+      const last = completeDates.length ? completeDates[completeDates.length - 1] : null;
+      const previousStreak = state.tefillot.streak || 0;
+      const previousLast = state.tefillot.lastCompleted;
+      state.tefillot.lastCompleted = last;
+      let streak = 0;
+      if (last === today || last === yesterday) {
+        let cursor = last;
+        while (tefillotDayComplete(cursor) && streak < 5000) {
+          streak += 1;
+          cursor = shiftDateStr(cursor, -1);
+        }
+      }
+      state.tefillot.streak = streak;
+      if (streak > state.tefillot.best) state.tefillot.best = streak;
+      if (completeDates.length && (!state.tefillot.startedOn || completeDates[0] < state.tefillot.startedOn)) {
+        state.tefillot.startedOn = completeDates[0];
+      }
+      return { previousStreak: previousStreak, previousLast: previousLast, streak: streak, last: last };
+    }
+
+    function maybeTefillotProgress(change) {
+      if (!change || change.streak <= change.previousStreak) {
+        maybeFullDay();
+        return;
+      }
+      if (change.previousStreak === 0 && state.tefillot.best > 0 && change.previousLast) {
+        maybeComeback('tefillot', change.previousLast, 'תפילות');
+      }
+      const s = change.streak;
+      if (STREAK_MILESTONES.indexOf(s) >= 0) {
+        celebrate('tefillot_' + s, s + ' ימים ברצף בתפילות!', 'התמדה אדירה — ממשיכים קדימה!');
+      }
+      maybeRareStreak('tefillot', s, 'תפילות');
+      maybeFullDay();
+    }
+
+    function setPrayer(prayerId, mode) {
+      const date = currentTefillotViewDate();
+      if (!state.tefillot.days[date]) state.tefillot.days[date] = normalizePrayerDay({});
+      const current = state.tefillot.days[date][prayerId];
+      state.tefillot.days[date][prayerId] = current === mode ? null : mode;
+      const change = recalcTefillotStreak();
+      maybeTefillotProgress(change);
       save();
+    }
+
+    function eyesDayKept(date) {
+      return state.eyes.days[date] === true;
+    }
+
+    function recalcEyesStreak() {
+      return recalcHardDays(state.eyes, eyesDayKept);
+    }
+
+    function maybeEyesProgress(change) {
+      if (!change || change.streak <= change.previousStreak) {
+        maybeFullDay();
+        return;
+      }
+      if (change.previousStreak === 0 && state.eyes.best > 0 && change.previousLast) {
+        maybeComeback('eyes', change.previousLast, 'שמירת עיניים');
+      }
+      const s = change.streak;
+      if (STREAK_MILESTONES.indexOf(s) >= 0) {
+        celebrate('eyes_' + s, s + ' ימים ברצף בשמירת עיניים!', 'התמדה אדירה — ממשיכים קדימה!');
+      }
+      maybeRareStreak('eyes', s, 'שמירת עיניים');
+      maybeFullDay();
     }
 
     function markEyes(kept) {
@@ -1661,19 +2112,20 @@
       if (!kept) {
         rememberUndo('סומן פספוס בשמירת עיניים');
         state.eyes.days[today] = false;
-        state.eyes.streak = 0;
+        recalcEyesStreak();
         save();
         return;
       }
       state.eyes.days[today] = true;
-      completeHardDay(state.eyes, 'eyes_', 'שמירת עיניים');
+      const change = recalcEyesStreak();
+      maybeEyesProgress(change);
       save();
     }
 
     function addSuccess() {
       const text = document.getElementById('successText').value.trim();
       if (!text) return;
-      const date = document.getElementById('successDate').value || getLocalDateStr(0);
+      const date = clampDateToToday(document.getElementById('successDate').value);
       const time = document.getElementById('successTime').value || getLocalTimeStr();
       const entry = { id: uid(), date: date, time: time, text: text };
       state.success.logs.unshift(entry);
@@ -1688,7 +2140,7 @@
     }
 
     function seriesValue(id, date) {
-      if (id === 'torah') return goalPct(daySeconds(state.torah.logs, date), state.torah.dailyGoalSeconds || TORAH_GOAL_SECONDS);
+      if (id === 'torah') return torahDayComplete(date) ? 100 : goalPct(daySeconds(state.torah.logs, date), torahGoalSeconds());
       if (id === 'cyber') return goalPct(daySeconds(state.cyber.logs, date), CYBER_GOAL_SECONDS);
       if (id === 'sport') return Math.min(100, Math.round((daySeconds(state.sport.logs, date) / 1800) * 100));
       if (id === 'diet') {
@@ -1732,7 +2184,7 @@
     }
 
     function torahDayDone(date) {
-      return daySeconds(state.torah.logs, date) >= (state.torah.dailyGoalSeconds || TORAH_GOAL_SECONDS);
+      return torahDayComplete(date);
     }
 
     function consistencyOn(date) {
@@ -1873,6 +2325,7 @@
         { tab: 'eyes', label: 'עיניים', closed: eyesVal === true, missed: eyesVal === false, status: eyesVal === true ? 'נסגר' : eyesVal === false ? 'נפסק' : 'פתוח' },
         { tab: 'cyber', label: 'סייבר', closed: cyberPct >= 100, status: cyberPct >= 100 ? 'נסגר' : (cyberPct + '%') },
         { tab: 'diet', label: 'דיאטה', closed: dietN === 3, status: dietN === 3 ? 'נסגר' : (dietN + '/3') },
+        { tab: 'weight', label: 'משקל', closed: state.weight.logs.some(function (entry) { return entry.date === today; }), status: state.weight.logs.some(function (entry) { return entry.date === today; }) ? 'נשקל' : 'פתוח' },
         { tab: 'sport', label: 'ספורט', closed: sportDayClosed(today), status: sportDayClosed(today) ? 'נסגר' : 'פתוח' },
         { tab: 'home', label: 'בית', closed: homeOpenCount() === 0 && state.home.items.length > 0, status: homeOpenCount() ? (homeOpenCount() + ' פתוחות') : (state.home.items.length ? 'נסגר' : 'ריק') }
       ];
@@ -1991,16 +2444,24 @@
     }
 
     function renderTefillot() {
-      checkHardStreak(state.tefillot);
+      recalcTefillotStreak();
       const today = getLocalDateStr(0);
-      const day = normalizePrayerDay(state.tefillot.days[today]);
+      const viewDate = currentTefillotViewDate();
+      const todayDay = normalizePrayerDay(state.tefillot.days[today]);
+      const day = normalizePrayerDay(state.tefillot.days[viewDate]);
       document.getElementById('tefillotStreak').textContent = state.tefillot.streak;
       document.getElementById('tefillotBest').textContent = state.tefillot.best;
-      document.getElementById('tefillotToday').textContent = prayerCount(day) + '/3';
+      document.getElementById('tefillotToday').textContent = prayerCount(todayDay) + '/3';
       const challenge = challengeView(state.tefillot.streak, state.tefillot.best, state.tefillot.startedOn);
       document.getElementById('tefillotChallengeLabel').textContent = challenge.label;
       document.getElementById('tefillotPctLabel').textContent = challenge.value;
       document.getElementById('tefillotMeter').style.width = challenge.width + '%';
+      const dateInput = document.getElementById('tefillotDate');
+      dateInput.max = today;
+      if (document.activeElement !== dateInput) dateInput.value = viewDate;
+      document.getElementById('tefillotDateHint').textContent = viewDate === today
+        ? 'מעדכן את היום. לתפילות של אתמול, למשל אחרי שבת, לחץ אתמול או בחר תאריך.'
+        : 'מעדכן בדיעבד את ' + formatHebrewDate(viewDate) + '.';
       document.getElementById('prayerRows').innerHTML = PRAYERS.map(function (p) {
         const val = day[p.id];
         return '<div class="prayer-row' + (val ? ' done' : '') + '"><div class="prayer-name">' + p.label +
@@ -2012,7 +2473,7 @@
     }
 
     function renderEyes() {
-      checkHardStreak(state.eyes);
+      recalcEyesStreak();
       const todayVal = state.eyes.days[getLocalDateStr(0)];
       document.getElementById('eyesStreak').textContent = state.eyes.streak;
       document.getElementById('eyesBest').textContent = state.eyes.best;
@@ -2095,9 +2556,71 @@
         : '<div class="empty-log">עדיין לא סומן כאן משהו כבוצע.</div>';
     }
 
+    function renderMeals() {
+      const dateInput = document.getElementById('mealDate');
+      dateInput.max = getLocalDateStr(0);
+      if (dateInput.value && dateInput.value > dateInput.max) dateInput.value = dateInput.max;
+      if (document.activeElement !== dateInput && !dateInput.value) dateInput.value = getLocalDateStr(0);
+      const rows = sortedMeals();
+      const body = document.getElementById('mealTableBody');
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="3" class="empty-log">אין ארוחות עדיין.</td></tr>';
+        return;
+      }
+      body.innerHTML = rows.map(function (entry) {
+        return '<tr>' +
+          '<td>' + escapeHtml(entry.date) + '</td>' +
+          '<td class="meal-food">' + escapeHtml(entry.text) + '</td>' +
+          '<td><div class="log-actions">' +
+          '<button class="btn-sec btn-tiny" type="button" onclick="openEditMeal(\'' + entry.id + '\')">ערוך</button>' +
+          '<button class="btn-danger btn-tiny" type="button" onclick="deleteMeal(\'' + entry.id + '\')">מחק</button>' +
+          '</div></td></tr>';
+      }).join('');
+    }
+
+    function renderWeight() {
+      const without = latestWeight('without');
+      const withClothes = latestWeight('with');
+      document.getElementById('weightWithoutVal').textContent = without != null ? String(without) : '—';
+      document.getElementById('weightWithVal').textContent = withClothes != null ? String(withClothes) : '—';
+      document.getElementById('weightGoalVal').textContent = String(state.weight.goal);
+      const wStart = document.getElementById('wStart');
+      const wGoal = document.getElementById('wGoal');
+      const wDate = document.getElementById('wDate');
+      wDate.max = getLocalDateStr(0);
+      if (wDate.value && wDate.value > wDate.max) wDate.value = wDate.max;
+      if (document.activeElement !== wStart) wStart.value = state.weight.start;
+      if (document.activeElement !== wGoal) wGoal.value = state.weight.goal;
+      if (document.activeElement !== wDate && !wDate.value) wDate.value = getLocalDateStr(0);
+      document.querySelectorAll('#weightClothes .chip').forEach(function (chip) {
+        chip.classList.toggle('selected', chip.getAttribute('data-clothes') === state.weight.clothes);
+      });
+      const wPct = weightPct();
+      document.getElementById('weightPctLabel').textContent = wPct + '%';
+      document.getElementById('weightMeter').style.width = wPct + '%';
+      const rows = sortedWeightLogs();
+      const body = document.getElementById('weightTableBody');
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="4" class="empty-log">אין שקילות עדיין.</td></tr>';
+        return;
+      }
+      body.innerHTML = rows.map(function (entry) {
+        return '<tr>' +
+          '<td>' + escapeHtml(entry.date) + '</td>' +
+          '<td>' + escapeHtml(String(entry.kg)) + ' ק״ג</td>' +
+          '<td>' + clothesLabel(entry.clothes) + '</td>' +
+          '<td><div class="log-actions">' +
+          '<button class="btn-sec btn-tiny" type="button" onclick="openEditLog(\'weight\',\'' + entry.id + '\')">ערוך</button>' +
+          '<button class="btn-danger btn-tiny" type="button" onclick="deleteLog(\'weight\',\'' + entry.id + '\')">מחק</button>' +
+          '</div></td></tr>';
+      }).join('');
+    }
+
     function renderSuccess() {
       const dateInput = document.getElementById('successDate');
       const timeInput = document.getElementById('successTime');
+      dateInput.max = getLocalDateStr(0);
+      if (dateInput.value && dateInput.value > dateInput.max) dateInput.value = dateInput.max;
       if (document.activeElement !== dateInput && !dateInput.value) dateInput.value = getLocalDateStr(0);
       if (document.activeElement !== timeInput && !timeInput.value) timeInput.value = getLocalTimeStr();
       renderLogs('success', 'successLog', function (e) {
@@ -2237,18 +2760,8 @@
       const dietN = ['fast', 'noSugar', 'clean'].filter(function (k) { return !!todayChecks[k]; }).length;
       document.getElementById('dietDayStatus').textContent = dietN === 3 ? 'היום נסגר.' : (dietN + '/3 להיום.');
       document.getElementById('dietDayStatus').style.color = dietN === 3 ? '' : 'var(--muted)';
-      const wStart = document.getElementById('wStart');
-      const wCurr = document.getElementById('wCurr');
-      const wGoal = document.getElementById('wGoal');
-      if (document.activeElement !== wStart) wStart.value = state.diet.weight.start;
-      if (document.activeElement !== wCurr) wCurr.value = state.diet.weight.current;
-      if (document.activeElement !== wGoal) wGoal.value = state.diet.weight.goal;
-      const wPct = weightPct();
-      document.getElementById('weightPctLabel').textContent = wPct + '%';
-      document.getElementById('weightMeter').style.width = wPct + '%';
-      renderLogs('diet', 'dietLog', function (e) {
-        return escapeHtml(e.date) + ' · ' + e.kg + ' ק״ג';
-      });
+      renderMeals();
+      renderWeight();
 
       syncSportSelection(state.sport);
       document.getElementById('sportChips').innerHTML = SPORT_GROUPS.map(function (group) {
@@ -2287,17 +2800,22 @@
       const entry = state[kind].logs.find(function (item) { return item.id === id; });
       if (!entry) return;
       editing = { kind: kind, id: id };
+      document.getElementById('editDate').max = getLocalDateStr(0);
       document.getElementById('editDate').value = entry.date;
-      document.getElementById('editMinsWrap').classList.toggle('hidden', kind === 'diet' || kind === 'success');
+      document.getElementById('editMinsWrap').classList.toggle('hidden', kind === 'weight' || kind === 'success');
       document.getElementById('editNoteWrap').classList.toggle('hidden', kind !== 'torah');
       document.getElementById('editTypeWrap').classList.toggle('hidden', kind !== 'sport');
-      document.getElementById('editKgWrap').classList.toggle('hidden', kind !== 'diet');
+      document.getElementById('editKgWrap').classList.toggle('hidden', kind !== 'weight');
+      document.getElementById('editClothesWrap').classList.toggle('hidden', kind !== 'weight');
       document.getElementById('editTimeWrap').classList.toggle('hidden', kind !== 'success');
       document.getElementById('editTextWrap').classList.toggle('hidden', kind !== 'success');
-      if (kind !== 'diet' && kind !== 'success') document.getElementById('editSeconds').value = logSeconds(entry);
+      if (kind !== 'weight' && kind !== 'success') document.getElementById('editSeconds').value = logSeconds(entry);
       if (kind === 'torah') document.getElementById('editNote').value = entry.note || '';
       if (kind === 'sport') fillSportTypeOptions(entry.type || state.sport.selectedType);
-      if (kind === 'diet') document.getElementById('editKg').value = entry.kg;
+      if (kind === 'weight') {
+        document.getElementById('editKg').value = entry.kg;
+        document.getElementById('editClothes').value = entry.clothes === 'with' ? 'with' : 'without';
+      }
       if (kind === 'success') {
         document.getElementById('editTime').value = entry.time || '';
         document.getElementById('editText').value = entry.text || '';
@@ -2308,15 +2826,29 @@
     function saveEditedLog() {
       if (!editing) return;
       const kind = editing.kind;
+      if (kind === 'meal') {
+        const meal = state.diet.meals.find(function (item) { return item.id === editing.id; });
+        if (!meal) return;
+        rememberUndo('הארוחה עודכנה');
+        const mealDate = clampDateToToday(document.getElementById('editDate').value);
+        const mealText = document.getElementById('editText').value.trim();
+        if (mealDate) meal.date = mealDate;
+        if (mealText) meal.text = mealText;
+        editing = null;
+        closeModal('editModal');
+        save();
+        return;
+      }
       const entry = state[kind].logs.find(function (item) { return item.id === editing.id; });
       if (!entry) return;
       rememberUndo('הרשומה עודכנה');
-      const dateVal = document.getElementById('editDate').value;
+      const dateVal = clampDateToToday(document.getElementById('editDate').value);
       if (dateVal) entry.date = dateVal;
-      if (kind === 'diet') {
+      if (kind === 'weight') {
         const kg = parseFloat(document.getElementById('editKg').value);
         if (isFinite(kg) && kg > 0) entry.kg = kg;
-        if (state.diet.logs[0] && state.diet.logs[0].id === entry.id) state.diet.weight.current = entry.kg;
+        entry.clothes = document.getElementById('editClothes').value === 'with' ? 'with' : 'without';
+        syncWeightCurrent();
       } else if (kind !== 'success') {
         const seconds = parseInt(document.getElementById('editSeconds').value, 10);
         if (isFinite(seconds) && seconds >= 0) withCompatDuration(Object.assign(entry, { seconds: seconds }));
@@ -2324,6 +2856,7 @@
       if (kind === 'torah') {
         entry.note = document.getElementById('editNote').value.trim();
         rememberTorahNote(entry.note);
+        maybeTorahProgress(recalcTorahStreak());
       }
       if (kind === 'sport') entry.type = document.getElementById('editType').value;
       if (kind === 'success') {
@@ -2341,17 +2874,20 @@
       rememberUndo('הרשומה נמחקה');
       state[kind].logs = state[kind].logs.filter(function (item) { return item.id !== id; });
       if (kind === 'sport') state.sport.totalSessions = state.sport.logs.length;
-      if (kind === 'diet' && state.diet.logs[0]) state.diet.weight.current = state.diet.logs[0].kg;
+      if (kind === 'weight') syncWeightCurrent();
+      if (kind === 'torah') recalcTorahStreak();
       save();
     }
 
     async function clearTabLogs(kind) {
-      const labels = { torah: 'תורה', cyber: 'סייבר', diet: 'שקילות', sport: 'ספורט', success: 'הצלחות' };
+      const labels = { torah: 'תורה', cyber: 'סייבר', weight: 'משקל', sport: 'ספורט', success: 'הצלחות' };
       const ok = await askConfirm('לנקות את יומן ' + labels[kind] + '? אפשר לבטל מיד אחר כך.');
       if (!ok) return;
       rememberUndo('היומן נוקה');
       state[kind].logs = [];
       if (kind === 'sport') state.sport.totalSessions = 0;
+      if (kind === 'weight') syncWeightCurrent();
+      if (kind === 'torah') recalcTorahStreak();
       save();
     }
 
@@ -2528,6 +3064,20 @@
       torahNote.value = btn.getAttribute('data-note');
       hideTorahSuggest();
     });
+    document.getElementById('tefillotDate').addEventListener('change', function () {
+      setTefillotViewDate(this.value);
+    });
+    document.getElementById('weightClothes').addEventListener('click', function (event) {
+      const chip = event.target.closest('[data-clothes]');
+      if (!chip) return;
+      setWeightClothes(chip.getAttribute('data-clothes'));
+    });
+    document.getElementById('wKg').addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        saveWeight();
+      }
+    });
     document.getElementById('homeLists').addEventListener('click', function (event) {
       const chip = event.target.closest('[data-list]');
       if (!chip) return;
@@ -2553,7 +3103,9 @@
       save();
     });
 
-    if (checkTorahStreak() || checkHardStreak(state.tefillot) || checkHardStreak(state.eyes)) persist();
+    recalcTefillotStreak();
+    recalcTorahStreak();
+    recalcEyesStreak();
     persist();
     render();
     setInterval(function () {

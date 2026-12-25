@@ -1,6 +1,6 @@
 /* Habit Hub offline shell. Scope is ./ so GitHub Pages project hosting stays isolated.
    localStorage is never read or written here. */
-const CACHE = 'habit-hub-shell-v11';
+const CACHE = 'habit-hub-shell-v17';
 const PRECACHE = [
   './',
   './index.html',
@@ -32,6 +32,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/sw.js') || url.pathname.endsWith('sw.js')) return;
 
   const isNavigation = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
 

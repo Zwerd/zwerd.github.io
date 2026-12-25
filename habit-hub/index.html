@@ -313,6 +313,13 @@
       margin: 8px 0 0;
     }
     .stats-note b { color: #f9a8d4; font-weight: 700; }
+    .stats-summary { margin: 4px 0 14px; }
+    .stats-block-title {
+      margin: 16px 0 8px;
+      font-size: 0.92rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
     button.check-row {
       width: 100%;
       text-align: right;
@@ -807,10 +814,14 @@
         <button class="chip" type="button" data-range="180">חצי שנה</button>
         <button class="chip" type="button" data-range="365">שנה</button>
       </div>
+      <div class="stats stats-summary" id="statsSummary"></div>
       <div class="chips" id="statsSeries"></div>
       <canvas id="statsCanvas" class="stats-canvas"></canvas>
       <div class="legend" id="statsLegend"></div>
       <p class="stats-note" id="statsNote"></p>
+      <div class="stats-block-title">מגמת משקל</div>
+      <canvas id="weightStatsCanvas" class="stats-canvas"></canvas>
+      <p class="hint" id="weightStatsHint"></p>
     </section>
   </div>
 
@@ -931,7 +942,7 @@
 
   <script>
     const KEY = 'command_center_v2';
-    const SCHEMA_VERSION = 11;
+    const SCHEMA_VERSION = 12;
     const SPORT_GROUPS = [
       {
         id: 'back',
@@ -1022,7 +1033,8 @@
       { id: 'tefillot', label: 'תפילות', color: '#a78bfa' },
       { id: 'eyes', label: 'עיניים', color: '#38bdf8' },
       { id: 'cyber', label: 'סייבר', color: '#06b6d4' },
-      { id: 'diet', label: 'דיאטה', color: '#10b981' },
+      { id: 'diet', label: 'תזונה', color: '#10b981' },
+      { id: 'weight', label: 'משקל', color: '#14b8a6' },
       { id: 'sport', label: 'ספורט', color: '#f97316' },
       { id: 'success', label: 'הצלחות', color: '#f472b6' }
     ];
@@ -1195,7 +1207,7 @@
         sport: { selectedGroup: 'back', selectedType: 'מתח, כפות ידיים קדימה', totalSessions: 0, startedOn: null, logs: [] },
         success: { logs: [] },
         home: { list: 'fix', items: [] },
-        stats: { range: 30, series: { torah: true, tefillot: true, eyes: true, cyber: false, diet: false, sport: false, success: true } }
+        stats: { range: 30, series: { torah: true, tefillot: true, eyes: true, cyber: false, diet: false, weight: false, sport: false, success: true } }
       };
     }
 
@@ -1442,6 +1454,7 @@
             eyes: series.eyes !== false && (series.eyes === true || defaultSeries.eyes),
             cyber: !!series.cyber,
             diet: !!series.diet,
+            weight: !!series.weight,
             sport: !!series.sport,
             success: series.success !== false && (series.success === true || defaultSeries.success)
           }
@@ -2148,9 +2161,38 @@
         const n = ['fast', 'noSugar', 'clean'].filter(function (k) { return !!checks[k]; }).length;
         return Math.round((n / 3) * 100);
       }
+      if (id === 'weight') return weightPctOn(date);
       if (id === 'tefillot') return Math.round((prayerCount(state.tefillot.days[date]) / 3) * 100);
       if (id === 'eyes') return state.eyes.days[date] === true ? 100 : 0;
       return 0;
+    }
+
+    function weightLogsOnOrBefore(date) {
+      return state.weight.logs.filter(function (entry) {
+        return entry.date && entry.date <= date;
+      }).sort(function (a, b) {
+        if (a.date === b.date) return 0;
+        return a.date < b.date ? 1 : -1;
+      });
+    }
+
+    function weightOnOrBefore(date) {
+      const logs = weightLogsOnOrBefore(date);
+      const without = logs.find(function (entry) { return entry.clothes !== 'with'; });
+      if (without && isFinite(without.kg)) return Number(without.kg);
+      const withClothes = logs.find(function (entry) { return entry.clothes === 'with'; });
+      if (withClothes && isFinite(withClothes.kg)) return Number(withClothes.kg);
+      return null;
+    }
+
+    function weightPctOn(date) {
+      const current = weightOnOrBefore(date);
+      if (current == null) return 0;
+      const start = Number(state.weight.start);
+      const goal = Number(state.weight.goal);
+      const span = start - goal;
+      if (!span) return current === goal ? 100 : 0;
+      return Math.max(0, Math.min(100, Math.round(((start - current) / span) * 100)));
     }
 
     function statsDates() {
@@ -2343,6 +2385,29 @@
         : '<span>ההצלחה האחרונה</span><p>עוד אין הצלחה שמורה. שווה לתעד אחת.</p>';
     }
 
+    function renderStatsSummary() {
+      const dates = statsDates();
+      const meals = state.diet.meals.filter(function (entry) { return dates.indexOf(entry.date) >= 0; }).length;
+      const dietClosed = dates.filter(dietDayClosed).length;
+      const weighIns = state.weight.logs.filter(function (entry) { return dates.indexOf(entry.date) >= 0; }).length;
+      const sportDays = dates.filter(sportDayClosed).length;
+      const current = progressWeight();
+      const start = Number(state.weight.start) || 0;
+      const delta = current && start ? Math.round((current - start) * 10) / 10 : 0;
+      const deltaLabel = !current || !start ? '—' : ((delta > 0 ? '+' : '') + delta + ' ק״ג');
+      const items = [
+        { value: current ? String(current) : '—', label: 'משקל נוכחי' },
+        { value: deltaLabel, label: 'מההתחלה' },
+        { value: String(weighIns), label: 'שקילות בטווח' },
+        { value: String(meals), label: 'ארוחות בטווח' },
+        { value: String(dietClosed), label: 'ימי תזונה שנסגרו' },
+        { value: String(sportDays), label: 'ימי ספורט' }
+      ];
+      document.getElementById('statsSummary').innerHTML = items.map(function (item) {
+        return '<div class="stat"><b>' + escapeHtml(item.value) + '</b><span>' + escapeHtml(item.label) + '</span></div>';
+      }).join('');
+    }
+
     function renderStatsControls() {
       document.querySelectorAll('#statsRange .chip').forEach(function (chip) {
         chip.classList.toggle('selected', Number(chip.getAttribute('data-range')) === state.stats.range);
@@ -2435,6 +2500,105 @@
           }
         });
       }
+      ctx.fillStyle = '#94a3b8';
+      const firstLabel = buckets[0].label.slice(5);
+      const lastDates = buckets[buckets.length - 1].dates;
+      const lastLabel = lastDates[lastDates.length - 1].slice(5);
+      ctx.fillText(firstLabel, pad.l, height - 8);
+      ctx.fillText(lastLabel, width - pad.r - 32, height - 8);
+    }
+
+    function drawWeightStatsChart() {
+      const canvas = document.getElementById('weightStatsCanvas');
+      const hint = document.getElementById('weightStatsHint');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.clientWidth || 320;
+      const height = canvas.clientHeight || 240;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.direction = 'ltr';
+      ctx.clearRect(0, 0, width, height);
+      const buckets = statsBuckets();
+      const values = buckets.map(function (bucket) {
+        const date = bucket.dates[bucket.dates.length - 1];
+        return weightOnOrBefore(date);
+      });
+      const known = values.filter(function (v) { return v != null; });
+      const start = Number(state.weight.start) || 0;
+      const goal = Number(state.weight.goal) || 0;
+      if (!known.length) {
+        hint.textContent = 'אין שקילות בטווח הזה עדיין.';
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '13px sans-serif';
+        ctx.fillText('אין נתוני משקל', 16, height / 2);
+        return;
+      }
+      hint.textContent = 'הקו מראה את השקילה האחרונה עד אותו יום. בלי בגדים קודם, ואם אין — עם בגדים.';
+      const pad = { l: 36, r: 10, t: 16, b: 28 };
+      const plotW = width - pad.l - pad.r;
+      const plotH = height - pad.t - pad.b;
+      const minV = Math.min.apply(null, known.concat([start, goal].filter(Boolean)));
+      const maxV = Math.max.apply(null, known.concat([start, goal].filter(Boolean)));
+      const span = Math.max(1, maxV - minV);
+      const yMin = minV - span * 0.12;
+      const yMax = maxV + span * 0.12;
+      function xAt(i) {
+        return pad.l + (buckets.length === 1 ? plotW / 2 : (i / (buckets.length - 1)) * plotW);
+      }
+      function yAt(v) {
+        return pad.t + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+      }
+      ctx.strokeStyle = '#26334d';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px sans-serif';
+      ctx.lineWidth = 1;
+      [yMax, (yMin + yMax) / 2, yMin].forEach(function (tick) {
+        const y = yAt(tick);
+        ctx.beginPath();
+        ctx.moveTo(pad.l, y);
+        ctx.lineTo(width - pad.r, y);
+        ctx.stroke();
+        ctx.fillText(String(Math.round(tick * 10) / 10), 4, y + 3);
+      });
+      function drawGuide(value, color, label) {
+        if (!value) return;
+        const y = yAt(value);
+        ctx.strokeStyle = color;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pad.l, y);
+        ctx.lineTo(width - pad.r, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = color;
+        ctx.fillText(label, width - pad.r - 42, y - 4);
+      }
+      drawGuide(start, '#94a3b8', 'התחלה');
+      drawGuide(goal, '#14b8a6', 'יעד');
+      ctx.strokeStyle = '#14b8a6';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      let started = false;
+      values.forEach(function (value, i) {
+        if (value == null) return;
+        const x = xAt(i);
+        const y = yAt(value);
+        if (!started) {
+          ctx.moveTo(x, y);
+          started = true;
+        } else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      values.forEach(function (value, i) {
+        if (value == null) return;
+        ctx.fillStyle = '#14b8a6';
+        ctx.beginPath();
+        ctx.arc(xAt(i), yAt(value), 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      });
       ctx.fillStyle = '#94a3b8';
       const firstLabel = buckets[0].label.slice(5);
       const lastDates = buckets[buckets.length - 1].dates;
@@ -2793,7 +2957,11 @@
       renderEyes();
       renderSuccess();
       renderStatsControls();
-      if (tab === 'stats') drawStatsChart();
+      renderStatsSummary();
+      if (tab === 'stats') {
+        drawStatsChart();
+        drawWeightStatsChart();
+      }
     }
 
     function openEditLog(kind, id) {

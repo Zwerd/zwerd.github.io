@@ -220,6 +220,23 @@
       color: #090d16;
       border-color: var(--accent);
     }
+    .stats-default-row { margin: 0 0 12px; }
+    .stats-groups { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+    .stats-group {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .stats-group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .stats-group-head b { font-size: 0.88rem; }
+    .stats-group .chips { margin-bottom: 0; }
 
     .check-row {
       display: flex;
@@ -357,9 +374,18 @@
       margin-bottom: 8px;
     }
     .home-item span { flex: 1; line-height: 1.35; }
+    .home-item .home-meta {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
     .home-done { margin-top: 16px; }
     .home-done h3 { margin: 0 0 8px; font-size: 0.9rem; color: var(--muted); font-weight: 700; }
     .home-done .home-item { opacity: 0.78; }
+    .reps-break { margin-top: 8px; }
+    .reps-break .home-item { margin-bottom: 6px; }
     .sport-exercise {
       width: 100%;
       text-align: right;
@@ -705,7 +731,7 @@
 
     <section id="tab-sport" class="card hidden">
       <h2>ספורט ואימונים</h2>
-      <p class="sub">בחר קבוצה, אחר כך תרגיל, והפעל טיימר או רשום אימון מהיר.</p>
+      <p class="sub">בחר קבוצה ותרגיל. אפשר לרשום חזרות, זמן, או את שניהם.</p>
 
       <div class="chips" id="sportChips"></div>
       <div id="sportExercises"></div>
@@ -719,7 +745,10 @@
       <p class="day-closed" id="sportDayStatus"></p>
       <div class="meter-wrap"><div id="sportMeter" class="meter-fill"></div></div>
       <div class="timer-display" id="sportTimer">00:00:00</div>
-      <input id="sportQuickMins" type="number" min="1" value="30" placeholder="דקות לרישום מהיר" style="margin-bottom:10px" />
+      <div class="row" style="margin-bottom:10px">
+        <input id="sportReps" type="number" min="1" step="1" placeholder="חזרות, למשל 30" style="flex:1" />
+        <input id="sportQuickMins" type="number" min="0" placeholder="דקות (אופציונלי)" style="flex:1" />
+      </div>
       <div class="row">
         <button id="sportBtn" class="btn-primary" type="button" onclick="toggleTimer('sport')">התחל אימון</button>
         <button class="btn-sec" type="button" onclick="quickSportLog()">+ רישום מהיר</button>
@@ -786,8 +815,8 @@
     </section>
 
     <section id="tab-home" class="card hidden">
-      <h2>בית</h2>
-      <p class="sub">תיקונים, ניקיון וקניות. מה שבוצע יורד מהרשימה הפתוחה.</p>
+      <h2>משימות</h2>
+      <p class="sub">תיקונים, ניקיון וקניות. כשמשימה מסומנת כבוצעה נשמרים התאריך והשעה.</p>
       <div class="chips" id="homeLists">
         <button class="chip selected" type="button" data-list="fix">תיקונים</button>
         <button class="chip" type="button" data-list="clean">ניקיון</button>
@@ -815,13 +844,18 @@
         <button class="chip" type="button" data-range="365">שנה</button>
       </div>
       <div class="stats stats-summary" id="statsSummary"></div>
-      <div class="chips" id="statsSeries"></div>
+      <div class="stats-default-row">
+        <button class="btn-sec" type="button" id="statsDefaultBtn" style="width:100%">ברירת מחדל</button>
+      </div>
+      <div class="stats-groups" id="statsSeries"></div>
       <canvas id="statsCanvas" class="stats-canvas"></canvas>
       <div class="legend" id="statsLegend"></div>
       <p class="stats-note" id="statsNote"></p>
       <div class="stats-block-title">מגמת משקל</div>
       <canvas id="weightStatsCanvas" class="stats-canvas"></canvas>
       <p class="hint" id="weightStatsHint"></p>
+      <div class="stats-block-title">חזרות לפי תרגיל</div>
+      <div id="sportRepsBreakdown" class="reps-break"></div>
     </section>
   </div>
 
@@ -832,7 +866,7 @@
 
   <nav class="bottom-nav">
     <button class="nav-btn active" type="button" data-tab="today"><span class="ico">☀️</span>היום</button>
-    <button class="nav-btn" type="button" data-tab="home"><span class="ico">🏠</span>בית</button>
+    <button class="nav-btn" type="button" data-tab="home"><span class="ico">✅</span>משימות</button>
     <button class="nav-btn" type="button" data-tab="torah"><span class="ico">📖</span>תורה</button>
     <button class="nav-btn" type="button" data-tab="tefillot"><span class="ico">🕍</span>תפילות</button>
     <button class="nav-btn" type="button" data-tab="eyes"><span class="ico">👁️</span>עיניים</button>
@@ -914,6 +948,10 @@
         <label for="editType">תרגיל</label>
         <select id="editType"></select>
       </div>
+      <div class="field hidden" id="editRepsWrap">
+        <label for="editReps">חזרות</label>
+        <input id="editReps" type="number" min="0" step="1" />
+      </div>
       <div class="field hidden" id="editKgWrap">
         <label for="editKg">משקל (ק״ג)</label>
         <input id="editKg" type="number" step="0.1" />
@@ -942,7 +980,7 @@
 
   <script>
     const KEY = 'command_center_v2';
-    const SCHEMA_VERSION = 12;
+    const SCHEMA_VERSION = 14;
     const SPORT_GROUPS = [
       {
         id: 'back',
@@ -1036,7 +1074,14 @@
       { id: 'diet', label: 'תזונה', color: '#10b981' },
       { id: 'weight', label: 'משקל', color: '#14b8a6' },
       { id: 'sport', label: 'ספורט', color: '#f97316' },
+      { id: 'sportReps', label: 'חזרות', color: '#fb923c' },
+      { id: 'tasks', label: 'משימות', color: '#fdba74' },
       { id: 'success', label: 'הצלחות', color: '#f472b6' }
+    ];
+    const STATS_GROUPS = [
+      { id: 'persist', label: 'התמדה', color: '#fbbf24', series: ['torah', 'tefillot', 'eyes', 'success'], average: ['torah', 'tefillot', 'eyes'] },
+      { id: 'body', label: 'גוף', color: '#10b981', series: ['sport', 'sportReps', 'weight', 'diet'], average: ['sport', 'sportReps', 'weight', 'diet'] },
+      { id: 'day', label: 'יום־יום', color: '#06b6d4', series: ['cyber', 'tasks'], average: ['cyber', 'tasks'] }
     ];
     const QUOTES = {
       torah: [
@@ -1092,7 +1137,7 @@
         'יום אחד שנסגר שווה יותר מתוכנית מושלמת.'
       ],
       home: [
-        'בית שסוגרים בו דבר אחד כבר מרגיש אחרת.',
+        'משימה שנסגרת מפנה מקום לדבר הבא.',
         'רשימה קצרה עדיפה על רשימה שמדלגים עליה.',
         'מה שבוצע יורד מהעיניים, ונשאר רק מה שעוד מחכה.'
       ]
@@ -1207,7 +1252,11 @@
         sport: { selectedGroup: 'back', selectedType: 'מתח, כפות ידיים קדימה', totalSessions: 0, startedOn: null, logs: [] },
         success: { logs: [] },
         home: { list: 'fix', items: [] },
-        stats: { range: 30, series: { torah: true, tefillot: true, eyes: true, cyber: false, diet: false, weight: false, sport: false, success: true } }
+        stats: {
+          range: 30,
+          series: { torah: true, tefillot: true, eyes: true, cyber: false, diet: false, weight: false, sport: false, sportReps: false, tasks: false, success: true },
+          groups: { persist: { combined: false }, body: { combined: false }, day: { combined: false } }
+        }
       };
     }
 
@@ -1217,6 +1266,11 @@
 
     function asObject(value) {
       return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    }
+
+    function toReps(item) {
+      const n = Math.floor(Number(item && item.reps));
+      return isFinite(n) && n > 0 ? n : 0;
     }
 
     function toSeconds(item) {
@@ -1250,7 +1304,10 @@
           next.mins = next.seconds / 60;
         }
         if (kind === 'torah') next.note = item.note ? String(item.note) : '';
-        if (kind === 'sport') next.type = item.type ? String(item.type) : 'מתח, כפות ידיים קדימה';
+        if (kind === 'sport') {
+          next.type = item.type ? String(item.type) : 'מתח, כפות ידיים קדימה';
+          next.reps = toReps(item);
+        }
         if (kind === 'weight') next.clothes = item.clothes === 'with' ? 'with' : 'without';
         if (kind === 'success') {
           next.time = item.time || '12:00';
@@ -1271,16 +1328,33 @@
       }).filter(function (item) { return !!item.text; });
     }
 
+    function normalizeDoneStamp(item) {
+      const raw = item.doneAt ? String(item.doneAt) : '';
+      let doneAt = null;
+      let doneTime = item.doneTime ? String(item.doneTime).slice(0, 5) : null;
+      if (raw.indexOf('T') >= 0) {
+        const parts = raw.split('T');
+        doneAt = clampDateToToday(parts[0]);
+        if (!doneTime && parts[1]) doneTime = parts[1].slice(0, 5);
+      } else if (raw) {
+        doneAt = clampDateToToday(raw);
+      }
+      if (doneTime && !/^\d{2}:\d{2}$/.test(doneTime)) doneTime = null;
+      return { doneAt: doneAt, doneTime: doneTime };
+    }
+
     function normalizeHomeItems(items) {
       return asArray(items).map(function (entry) {
         const item = asObject(entry);
         const list = HOME_LISTS.some(function (row) { return row.id === item.list; }) ? item.list : 'fix';
+        const stamp = normalizeDoneStamp(item);
         return {
           id: item.id || uid(),
           list: list,
           text: item.text ? String(item.text) : '',
           done: !!item.done,
-          doneAt: item.doneAt || null
+          doneAt: stamp.doneAt,
+          doneTime: stamp.doneTime
         };
       }).filter(function (item) { return !!item.text; });
     }
@@ -1379,6 +1453,7 @@
       }
       const series = asObject(stats.series);
       const defaultSeries = base.stats.series;
+      const groups = asObject(stats.groups);
       const previousVersion = Number(src.schemaVersion) || 0;
 
       const merged = {
@@ -1456,7 +1531,14 @@
             diet: !!series.diet,
             weight: !!series.weight,
             sport: !!series.sport,
+            sportReps: !!series.sportReps,
+            tasks: !!series.tasks,
             success: series.success !== false && (series.success === true || defaultSeries.success)
+          },
+          groups: {
+            persist: { combined: !!(asObject(groups.persist).combined) },
+            body: { combined: !!(asObject(groups.body).combined) },
+            day: { combined: !!(asObject(groups.day).combined) }
           }
         }
       };
@@ -1763,7 +1845,8 @@
       } else if (kind === 'cyber') {
         state.cyber.logs.unshift(withCompatDuration({ id: uid(), date: today, seconds: seconds }));
       } else if (kind === 'sport') {
-        addSportSession(seconds, today);
+        addSportSession(seconds, today, readSportReps());
+        clearSportReps();
       }
       save();
     }
@@ -1853,6 +1936,7 @@
       document.getElementById('editMinsWrap').classList.add('hidden');
       document.getElementById('editNoteWrap').classList.add('hidden');
       document.getElementById('editTypeWrap').classList.add('hidden');
+      document.getElementById('editRepsWrap').classList.add('hidden');
       document.getElementById('editKgWrap').classList.add('hidden');
       document.getElementById('editClothesWrap').classList.add('hidden');
       document.getElementById('editTimeWrap').classList.add('hidden');
@@ -1943,11 +2027,21 @@
       save();
     }
 
-    function addSportSession(seconds, date) {
+    function readSportReps() {
+      const n = parseInt(document.getElementById('sportReps').value, 10);
+      return isFinite(n) && n > 0 ? n : 0;
+    }
+
+    function clearSportReps() {
+      document.getElementById('sportReps').value = '';
+    }
+
+    function addSportSession(seconds, date, reps) {
       state.sport.logs.unshift(withCompatDuration({
         id: uid(),
         date: date || getLocalDateStr(0),
         seconds: Math.max(0, Math.floor(Number(seconds) || 0)),
+        reps: Math.max(0, Math.floor(Number(reps) || 0)),
         type: state.sport.selectedType || 'מתח, כפות ידיים קדימה'
       }));
       state.sport.totalSessions = state.sport.logs.length;
@@ -1958,7 +2052,11 @@
 
     function quickSportLog() {
       const mins = parseInt(document.getElementById('sportQuickMins').value, 10);
-      addSportSession((isFinite(mins) && mins > 0 ? mins : 30) * 60);
+      const reps = readSportReps();
+      const seconds = isFinite(mins) && mins > 0 ? mins * 60 : 0;
+      if (!seconds && !reps) return;
+      addSportSession(seconds, getLocalDateStr(0), reps);
+      clearSportReps();
       save();
     }
 
@@ -2152,10 +2250,23 @@
         .reduce(function (a, b) { return a + logSeconds(b); }, 0);
     }
 
+    function dayReps(logs, date) {
+      return asArray(logs).filter(function (x) { return x.date === date; })
+        .reduce(function (a, b) { return a + toReps(b); }, 0);
+    }
+
+    function tasksCompletedOn(date) {
+      return state.home.items.filter(function (item) {
+        return item.done && item.doneAt === date;
+      }).length;
+    }
+
     function seriesValue(id, date) {
       if (id === 'torah') return torahDayComplete(date) ? 100 : goalPct(daySeconds(state.torah.logs, date), torahGoalSeconds());
       if (id === 'cyber') return goalPct(daySeconds(state.cyber.logs, date), CYBER_GOAL_SECONDS);
       if (id === 'sport') return Math.min(100, Math.round((daySeconds(state.sport.logs, date) / 1800) * 100));
+      if (id === 'sportReps') return Math.min(100, dayReps(state.sport.logs, date));
+      if (id === 'tasks') return Math.min(100, tasksCompletedOn(date) * 20);
       if (id === 'diet') {
         const checks = state.diet.checks[date] || {};
         const n = ['fast', 'noSugar', 'clean'].filter(function (k) { return !!checks[k]; }).length;
@@ -2223,6 +2334,39 @@
       const vals = bucket.dates.map(function (date) { return seriesValue(id, date); });
       const sum = vals.reduce(function (a, b) { return a + b; }, 0);
       return vals.length ? Math.round(sum / vals.length) : 0;
+    }
+
+    function seriesById(id) {
+      return SERIES.find(function (item) { return item.id === id; }) || null;
+    }
+
+    function statsGroupById(id) {
+      return STATS_GROUPS.find(function (group) { return group.id === id; }) || null;
+    }
+
+    function ensureStatsGroups() {
+      if (!state.stats.groups) state.stats.groups = defaultState().stats.groups;
+      STATS_GROUPS.forEach(function (group) {
+        if (!state.stats.groups[group.id]) state.stats.groups[group.id] = { combined: false };
+      });
+    }
+
+    function groupAllOn(group) {
+      return group.series.every(function (id) { return !!state.stats.series[id]; });
+    }
+
+    function groupBucketValue(group, bucket) {
+      const vals = group.average.map(function (id) { return bucketValue(id, bucket); });
+      const sum = vals.reduce(function (a, b) { return a + b; }, 0);
+      return vals.length ? Math.round(sum / vals.length) : 0;
+    }
+
+    function restoreStatsDefault() {
+      const base = defaultState().stats;
+      state.stats.range = base.range;
+      state.stats.series = JSON.parse(JSON.stringify(base.series));
+      state.stats.groups = JSON.parse(JSON.stringify(base.groups));
+      save();
     }
 
     function torahDayDone(date) {
@@ -2369,7 +2513,7 @@
         { tab: 'diet', label: 'דיאטה', closed: dietN === 3, status: dietN === 3 ? 'נסגר' : (dietN + '/3') },
         { tab: 'weight', label: 'משקל', closed: state.weight.logs.some(function (entry) { return entry.date === today; }), status: state.weight.logs.some(function (entry) { return entry.date === today; }) ? 'נשקל' : 'פתוח' },
         { tab: 'sport', label: 'ספורט', closed: sportDayClosed(today), status: sportDayClosed(today) ? 'נסגר' : 'פתוח' },
-        { tab: 'home', label: 'בית', closed: homeOpenCount() === 0 && state.home.items.length > 0, status: homeOpenCount() ? (homeOpenCount() + ' פתוחות') : (state.home.items.length ? 'נסגר' : 'ריק') }
+        { tab: 'home', label: 'משימות', closed: homeOpenCount() === 0 && state.home.items.length > 0, status: homeOpenCount() ? (homeOpenCount() + ' פתוחות') : (state.home.items.length ? 'נסגר' : 'ריק') }
       ];
     }
 
@@ -2393,39 +2537,73 @@
       const sportDays = dates.filter(sportDayClosed).length;
       const current = progressWeight();
       const start = Number(state.weight.start) || 0;
+      const goal = Number(state.weight.goal) || 0;
       const delta = current && start ? Math.round((current - start) * 10) / 10 : 0;
       const deltaLabel = !current || !start ? '—' : ((delta > 0 ? '+' : '') + delta + ' ק״ג');
+      const tasksDone = state.home.items.filter(function (item) {
+        return item.done && item.doneAt && dates.indexOf(item.doneAt) >= 0;
+      }).length;
+      const repsTotal = state.sport.logs.filter(function (entry) {
+        return dates.indexOf(entry.date) >= 0;
+      }).reduce(function (sum, entry) { return sum + toReps(entry); }, 0);
       const items = [
+        { value: start ? String(start) : '—', label: 'משקל התחלה' },
         { value: current ? String(current) : '—', label: 'משקל נוכחי' },
+        { value: goal ? String(goal) : '—', label: 'יעד משקל' },
         { value: deltaLabel, label: 'מההתחלה' },
         { value: String(weighIns), label: 'שקילות בטווח' },
         { value: String(meals), label: 'ארוחות בטווח' },
         { value: String(dietClosed), label: 'ימי תזונה שנסגרו' },
-        { value: String(sportDays), label: 'ימי ספורט' }
+        { value: String(sportDays), label: 'ימי ספורט' },
+        { value: String(repsTotal), label: 'חזרות בטווח' },
+        { value: String(tasksDone), label: 'משימות שבוצעו' }
       ];
       document.getElementById('statsSummary').innerHTML = items.map(function (item) {
         return '<div class="stat"><b>' + escapeHtml(item.value) + '</b><span>' + escapeHtml(item.label) + '</span></div>';
       }).join('');
     }
 
+    function seriesChipHtml(s) {
+      const on = !!state.stats.series[s.id];
+      return '<button class="chip' + (on ? ' selected' : '') + '" type="button" data-series="' + s.id + '" style="' +
+        (on ? 'background:' + s.color + ';border-color:' + s.color + ';color:#090d16' : '') + '">' + s.label + '</button>';
+    }
+
     function renderStatsControls() {
+      ensureStatsGroups();
       document.querySelectorAll('#statsRange .chip').forEach(function (chip) {
         chip.classList.toggle('selected', Number(chip.getAttribute('data-range')) === state.stats.range);
       });
       document.getElementById('statsSub').textContent = statsWeekly()
-        ? 'בחצי שנה ובשנה כל נקודה היא ממוצע שבועי. ההצלחות מסומנות בנקודות.'
-        : 'הפעל כמה קווים יחד על אותו ציר זמן. ההצלחות מסומנות בנקודות.';
+        ? 'בחצי שנה ובשנה כל נקודה היא ממוצע שבועי. ההצלחות מסומנות בנקודות. קו מאוחד הוא ממוצע של הקבוצה.'
+        : 'הקווים מחולקים לקבוצות. אפשר להדליק קבוצה שלמה, או קו מאוחד שהוא ממוצע שלה.';
       const box = document.getElementById('statsSeries');
-      box.innerHTML = SERIES.map(function (s) {
-        const on = !!state.stats.series[s.id];
-        return '<button class="chip' + (on ? ' selected' : '') + '" type="button" data-series="' + s.id + '" style="' +
-          (on ? 'background:' + s.color + ';border-color:' + s.color + ';color:#090d16' : '') + '">' + s.label + '</button>';
+      box.innerHTML = STATS_GROUPS.map(function (group) {
+        const allOn = groupAllOn(group);
+        const combined = !!(state.stats.groups[group.id] && state.stats.groups[group.id].combined);
+        const chips = group.series.map(function (id) { return seriesChipHtml(seriesById(id)); }).join('');
+        return '<div class="stats-group">' +
+          '<div class="stats-group-head"><b>' + group.label + '</b></div>' +
+          '<div class="chips">' +
+          '<button class="chip' + (allOn ? ' selected' : '') + '" type="button" data-group-all="' + group.id + '">הכל</button>' +
+          '<button class="chip' + (combined ? ' selected' : '') + '" type="button" data-group-combined="' + group.id + '" style="' +
+          (combined ? 'background:' + group.color + ';border-color:' + group.color + ';color:#090d16' : '') + '">קו מאוחד</button>' +
+          chips +
+          '</div></div>';
       }).join('');
-      document.getElementById('statsLegend').innerHTML = SERIES.filter(function (s) {
+      const legend = [];
+      STATS_GROUPS.forEach(function (group) {
+        if (state.stats.groups[group.id] && state.stats.groups[group.id].combined) {
+          legend.push('<span><i class="dot" style="background:' + group.color + '"></i>' + group.label + ' מאוחד (ממוצע)</span>');
+        }
+      });
+      SERIES.filter(function (s) {
         return state.stats.series[s.id];
-      }).map(function (s) {
-        return '<span><i class="dot" style="background:' + s.color + '"></i>' + s.label + (s.id === 'success' ? ' (נקודות)' : '') + '</span>';
-      }).join('');
+      }).forEach(function (s) {
+        const extra = s.id === 'success' ? ' (נקודות)' : s.id === 'tasks' ? ' (5 ביום = 100%)' : s.id === 'sportReps' ? ' (100 חזרות = 100%)' : '';
+        legend.push('<span><i class="dot" style="background:' + s.color + '"></i>' + s.label + extra + '</span>');
+      });
+      document.getElementById('statsLegend').innerHTML = legend.join('');
       const dates = statsDates();
       const notes = state.success.logs.filter(function (entry) {
         return dates.indexOf(entry.date) >= 0 && successAfterStreak(entry);
@@ -2481,6 +2659,22 @@
           else ctx.lineTo(x, y);
         });
         ctx.stroke();
+      });
+      ensureStatsGroups();
+      STATS_GROUPS.forEach(function (group) {
+        if (!state.stats.groups[group.id] || !state.stats.groups[group.id].combined) return;
+        ctx.strokeStyle = group.color;
+        ctx.lineWidth = 3.2;
+        ctx.setLineDash([7, 4]);
+        ctx.beginPath();
+        buckets.forEach(function (bucket, i) {
+          const x = xAt(i);
+          const y = yAt(groupBucketValue(group, bucket));
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
       });
       if (state.stats.series.success) {
         state.success.logs.forEach(function (entry) {
@@ -2667,7 +2861,8 @@
         list: state.home.list || 'fix',
         text: text,
         done: false,
-        doneAt: null
+        doneAt: null,
+        doneTime: null
       });
       input.value = '';
       save();
@@ -2679,6 +2874,7 @@
       rememberUndo('המשימה סומנה כבוצעה');
       item.done = true;
       item.doneAt = getLocalDateStr(0);
+      item.doneTime = getLocalTimeStr();
       save();
     }
 
@@ -2688,6 +2884,7 @@
       rememberUndo('המשימה הוחזרה לרשימה');
       item.done = false;
       item.doneAt = null;
+      item.doneTime = null;
       save();
     }
 
@@ -2699,12 +2896,20 @@
       save();
     }
 
+    function formatTaskDone(item) {
+      if (!item.doneAt && !item.doneTime) return 'בוצע, בלי תאריך שמור';
+      const parts = [];
+      if (item.doneAt) parts.push(formatHebrewDate(item.doneAt));
+      if (item.doneTime) parts.push(item.doneTime);
+      return 'בוצע ב־' + parts.join(' · ');
+    }
+
     function renderHome() {
       document.querySelectorAll('#homeLists .chip').forEach(function (chip) {
         chip.classList.toggle('selected', chip.getAttribute('data-list') === state.home.list);
       });
       const open = state.home.items.filter(function (item) { return item.list === state.home.list && !item.done; });
-      const done = state.home.items.filter(function (item) { return item.list === state.home.list && item.done; }).slice(0, 8);
+      const done = state.home.items.filter(function (item) { return item.list === state.home.list && item.done; }).slice(0, 20);
       document.getElementById('homeOpen').innerHTML = open.length
         ? open.map(function (item) {
             return '<div class="home-item"><span>' + escapeHtml(item.text) + '</span>' +
@@ -2714,10 +2919,31 @@
         : '<div class="empty-log">אין משימות פתוחות ברשימה הזו.</div>';
       document.getElementById('homeDone').innerHTML = done.length
         ? done.map(function (item) {
-            return '<div class="home-item"><span>' + escapeHtml(item.text) + '</span>' +
+            return '<div class="home-item"><span>' + escapeHtml(item.text) +
+              '<small class="home-meta">' + escapeHtml(formatTaskDone(item)) + '</small></span>' +
               '<button class="btn-sec btn-tiny" type="button" onclick="restoreHomeItem(\'' + item.id + '\')">החזר</button></div>';
           }).join('')
         : '<div class="empty-log">עדיין לא סומן כאן משהו כבוצע.</div>';
+    }
+
+    function renderSportRepsBreakdown() {
+      const box = document.getElementById('sportRepsBreakdown');
+      if (!box) return;
+      const dates = statsDates();
+      const totals = {};
+      state.sport.logs.forEach(function (entry) {
+        if (dates.indexOf(entry.date) < 0) return;
+        const reps = toReps(entry);
+        if (!reps) return;
+        const name = entry.type || 'אימון';
+        totals[name] = (totals[name] || 0) + reps;
+      });
+      const rows = Object.keys(totals).sort(function (a, b) { return totals[b] - totals[a]; });
+      box.innerHTML = rows.length
+        ? rows.map(function (name) {
+            return '<div class="home-item"><span>' + escapeHtml(name) + '</span><b>' + totals[name] + '</b></div>';
+          }).join('')
+        : '<div class="empty-log">אין חזרות רשומות בטווח הזה.</div>';
     }
 
     function renderMeals() {
@@ -2943,12 +3169,18 @@
       document.getElementById('sportPct').textContent = sportPastGoal ? String(state.sport.totalSessions) : (sportPct + '%');
       document.getElementById('sportGoalLabel').textContent = sportPastGoal ? 'מאז ההתחלה' : 'יעד 90';
       document.getElementById('sportToday').textContent = fmtDuration(todaySeconds(state.sport.logs));
-      document.getElementById('sportDayStatus').textContent = sportDayClosed(getLocalDateStr(0)) ? 'היום נסגר.' : 'עוד לא התאמנת היום.';
+      const sportTodayReps = dayReps(state.sport.logs, getLocalDateStr(0));
+      document.getElementById('sportDayStatus').textContent = sportDayClosed(getLocalDateStr(0))
+        ? ('היום נסגר.' + (sportTodayReps ? ' ' + sportTodayReps + ' חזרות.' : ''))
+        : 'עוד לא התאמנת היום.';
       document.getElementById('sportDayStatus').style.color = sportDayClosed(getLocalDateStr(0)) ? '' : 'var(--muted)';
       document.getElementById('sportMeter').style.width = sportPct + '%';
       renderTimer('sport');
       renderLogs('sport', 'sportLog', function (e) {
-        return escapeHtml(e.date) + ' · ' + escapeHtml(e.type) + ' · ' + fmtDuration(logSeconds(e));
+        const bits = [escapeHtml(e.date), escapeHtml(e.type)];
+        if (toReps(e)) bits.push(toReps(e) + ' חזרות');
+        if (logSeconds(e)) bits.push(fmtDuration(logSeconds(e)));
+        return bits.join(' · ');
       });
 
       renderToday();
@@ -2958,6 +3190,7 @@
       renderSuccess();
       renderStatsControls();
       renderStatsSummary();
+      renderSportRepsBreakdown();
       if (tab === 'stats') {
         drawStatsChart();
         drawWeightStatsChart();
@@ -2973,13 +3206,17 @@
       document.getElementById('editMinsWrap').classList.toggle('hidden', kind === 'weight' || kind === 'success');
       document.getElementById('editNoteWrap').classList.toggle('hidden', kind !== 'torah');
       document.getElementById('editTypeWrap').classList.toggle('hidden', kind !== 'sport');
+      document.getElementById('editRepsWrap').classList.toggle('hidden', kind !== 'sport');
       document.getElementById('editKgWrap').classList.toggle('hidden', kind !== 'weight');
       document.getElementById('editClothesWrap').classList.toggle('hidden', kind !== 'weight');
       document.getElementById('editTimeWrap').classList.toggle('hidden', kind !== 'success');
       document.getElementById('editTextWrap').classList.toggle('hidden', kind !== 'success');
       if (kind !== 'weight' && kind !== 'success') document.getElementById('editSeconds').value = logSeconds(entry);
       if (kind === 'torah') document.getElementById('editNote').value = entry.note || '';
-      if (kind === 'sport') fillSportTypeOptions(entry.type || state.sport.selectedType);
+      if (kind === 'sport') {
+        fillSportTypeOptions(entry.type || state.sport.selectedType);
+        document.getElementById('editReps').value = toReps(entry) || '';
+      }
       if (kind === 'weight') {
         document.getElementById('editKg').value = entry.kg;
         document.getElementById('editClothes').value = entry.clothes === 'with' ? 'with' : 'without';
@@ -3026,7 +3263,11 @@
         rememberTorahNote(entry.note);
         maybeTorahProgress(recalcTorahStreak());
       }
-      if (kind === 'sport') entry.type = document.getElementById('editType').value;
+      if (kind === 'sport') {
+        entry.type = document.getElementById('editType').value;
+        const reps = parseInt(document.getElementById('editReps').value, 10);
+        entry.reps = isFinite(reps) && reps > 0 ? reps : 0;
+      }
       if (kind === 'success') {
         entry.time = document.getElementById('editTime').value || entry.time;
         entry.text = document.getElementById('editText').value.trim();
@@ -3257,13 +3498,40 @@
         addHomeItem();
       }
     });
+    document.getElementById('sportReps').addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        quickSportLog();
+      }
+    });
     document.getElementById('statsRange').addEventListener('click', function (event) {
       const chip = event.target.closest('[data-range]');
       if (!chip) return;
       state.stats.range = Number(chip.getAttribute('data-range'));
       save();
     });
+    document.getElementById('statsDefaultBtn').addEventListener('click', function () {
+      restoreStatsDefault();
+    });
     document.getElementById('statsSeries').addEventListener('click', function (event) {
+      ensureStatsGroups();
+      const groupAll = event.target.closest('[data-group-all]');
+      if (groupAll) {
+        const group = statsGroupById(groupAll.getAttribute('data-group-all'));
+        if (!group) return;
+        const on = !groupAllOn(group);
+        group.series.forEach(function (id) { state.stats.series[id] = on; });
+        save();
+        return;
+      }
+      const groupCombined = event.target.closest('[data-group-combined]');
+      if (groupCombined) {
+        const id = groupCombined.getAttribute('data-group-combined');
+        if (!state.stats.groups[id]) state.stats.groups[id] = { combined: false };
+        state.stats.groups[id].combined = !state.stats.groups[id].combined;
+        save();
+        return;
+      }
       const chip = event.target.closest('[data-series]');
       if (!chip) return;
       const id = chip.getAttribute('data-series');

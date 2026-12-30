@@ -1793,7 +1793,15 @@
 
     function goalPct(seconds, goalSeconds) {
       if (!goalSeconds) return 0;
-      return Math.max(0, Math.min(100, Math.round((seconds / goalSeconds) * 100)));
+      return Math.max(0, Math.round((seconds / goalSeconds) * 100));
+    }
+
+    function meterWidth(pct) {
+      return Math.max(0, Math.min(100, Number(pct) || 0));
+    }
+
+    function closedGoalStatus(pct) {
+      return pct > 100 ? ('נסגר · ' + pct + '%') : 'נסגר';
     }
 
     function elapsed(kind) {
@@ -2262,11 +2270,15 @@
     }
 
     function seriesValue(id, date) {
-      if (id === 'torah') return torahDayComplete(date) ? 100 : goalPct(daySeconds(state.torah.logs, date), torahGoalSeconds());
+      if (id === 'torah') {
+        const pct = goalPct(daySeconds(state.torah.logs, date), torahGoalSeconds());
+        if (pct > 0) return pct;
+        return state.torah.days[date] === true ? 100 : 0;
+      }
       if (id === 'cyber') return goalPct(daySeconds(state.cyber.logs, date), CYBER_GOAL_SECONDS);
-      if (id === 'sport') return Math.min(100, Math.round((daySeconds(state.sport.logs, date) / 1800) * 100));
-      if (id === 'sportReps') return Math.min(100, dayReps(state.sport.logs, date));
-      if (id === 'tasks') return Math.min(100, tasksCompletedOn(date) * 20);
+      if (id === 'sport') return Math.round((daySeconds(state.sport.logs, date) / 1800) * 100);
+      if (id === 'sportReps') return dayReps(state.sport.logs, date);
+      if (id === 'tasks') return tasksCompletedOn(date) * 20;
       if (id === 'diet') {
         const checks = state.diet.checks[date] || {};
         const n = ['fast', 'noSugar', 'clean'].filter(function (k) { return !!checks[k]; }).length;
@@ -2501,15 +2513,16 @@
       const torahClosed = state.torah.lastCompleted === today || torahDayDone(today);
       const prayerN = prayerCount(state.tefillot.days[today]);
       const eyesVal = state.eyes.days[today];
+      const torahPct = goalPct(todaySeconds(state.torah.logs), state.torah.dailyGoalSeconds || TORAH_GOAL_SECONDS);
       const cyberPct = goalPct(todaySeconds(state.cyber.logs), CYBER_GOAL_SECONDS);
       const dietN = ['fast', 'noSugar', 'clean'].filter(function (k) {
         return !!(state.diet.checks[today] || {})[k];
       }).length;
       return [
-        { tab: 'torah', label: 'תורה', closed: torahClosed, status: torahClosed ? 'נסגר' : (goalPct(todaySeconds(state.torah.logs), state.torah.dailyGoalSeconds || TORAH_GOAL_SECONDS) + '%') },
+        { tab: 'torah', label: 'תורה', closed: torahClosed, status: torahClosed ? closedGoalStatus(torahPct) : (torahPct + '%') },
         { tab: 'tefillot', label: 'תפילות', closed: prayerN === 3, status: prayerN === 3 ? 'נסגר' : (prayerN + '/3') },
         { tab: 'eyes', label: 'עיניים', closed: eyesVal === true, missed: eyesVal === false, status: eyesVal === true ? 'נסגר' : eyesVal === false ? 'נפסק' : 'פתוח' },
-        { tab: 'cyber', label: 'סייבר', closed: cyberPct >= 100, status: cyberPct >= 100 ? 'נסגר' : (cyberPct + '%') },
+        { tab: 'cyber', label: 'סייבר', closed: cyberPct >= 100, status: cyberPct >= 100 ? closedGoalStatus(cyberPct) : (cyberPct + '%') },
         { tab: 'diet', label: 'דיאטה', closed: dietN === 3, status: dietN === 3 ? 'נסגר' : (dietN + '/3') },
         { tab: 'weight', label: 'משקל', closed: state.weight.logs.some(function (entry) { return entry.date === today; }), status: state.weight.logs.some(function (entry) { return entry.date === today; }) ? 'נשקל' : 'פתוח' },
         { tab: 'sport', label: 'ספורט', closed: sportDayClosed(today), status: sportDayClosed(today) ? 'נסגר' : 'פתוח' },
@@ -2610,7 +2623,27 @@
       }).slice(0, 3).map(function (entry) {
         return '<b>' + escapeHtml(entry.date.slice(5)) + '</b> · ההצלחה הזו הגיעה אחרי ' + consistencyStreakEnding(entry.date) + ' ימי רצף.';
       });
-      document.getElementById('statsNote').innerHTML = notes.join('<br>');
+      document.getElementById('statsNote').innerHTML = notes.length
+        ? notes.join('<br>')
+        : 'אם עשית יותר מהיעד, הקו עולה מעל 100.';
+    }
+
+    function statsChartMax(buckets) {
+      let max = 100;
+      SERIES.forEach(function (s) {
+        if (!state.stats.series[s.id] || s.id === 'success') return;
+        buckets.forEach(function (bucket) {
+          max = Math.max(max, bucketValue(s.id, bucket));
+        });
+      });
+      ensureStatsGroups();
+      STATS_GROUPS.forEach(function (group) {
+        if (!state.stats.groups[group.id] || !state.stats.groups[group.id].combined) return;
+        buckets.forEach(function (bucket) {
+          max = Math.max(max, groupBucketValue(group, bucket));
+        });
+      });
+      return Math.max(100, Math.ceil(max / 50) * 50);
     }
 
     function drawStatsChart() {
@@ -2625,16 +2658,18 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.direction = 'ltr';
       ctx.clearRect(0, 0, width, height);
-      const pad = { l: 28, r: 10, t: 16, b: 28 };
+      const buckets = statsBuckets();
+      const chartMax = statsChartMax(buckets);
+      const pad = { l: chartMax > 100 ? 34 : 28, r: 10, t: 16, b: 28 };
       const plotW = width - pad.l - pad.r;
       const plotH = height - pad.t - pad.b;
-      const buckets = statsBuckets();
       ctx.strokeStyle = '#26334d';
       ctx.fillStyle = '#94a3b8';
       ctx.font = '11px sans-serif';
       ctx.lineWidth = 1;
-      [0, 50, 100].forEach(function (tick) {
-        const y = pad.t + plotH - (tick / 100) * plotH;
+      const ticks = chartMax > 100 ? [0, 100, chartMax] : [0, 50, 100];
+      ticks.forEach(function (tick) {
+        const y = pad.t + plotH - (tick / chartMax) * plotH;
         ctx.beginPath();
         ctx.moveTo(pad.l, y);
         ctx.lineTo(width - pad.r, y);
@@ -2645,7 +2680,7 @@
         return pad.l + (buckets.length === 1 ? plotW / 2 : (i / (buckets.length - 1)) * plotW);
       }
       function yAt(v) {
-        return pad.t + plotH - (Math.max(0, Math.min(100, v)) / 100) * plotH;
+        return pad.t + plotH - (Math.max(0, Math.min(chartMax, v)) / chartMax) * plotH;
       }
       SERIES.forEach(function (s) {
         if (!state.stats.series[s.id] || s.id === 'success') return;
@@ -2683,13 +2718,13 @@
           const afterStreak = successAfterStreak(entry);
           ctx.fillStyle = '#f472b6';
           ctx.beginPath();
-          ctx.arc(xAt(i), yAt(92), afterStreak ? 6 : 4.5, 0, Math.PI * 2);
+          ctx.arc(xAt(i), yAt(chartMax * 0.92), afterStreak ? 6 : 4.5, 0, Math.PI * 2);
           ctx.fill();
           if (afterStreak) {
             ctx.strokeStyle = '#fce7f3';
             ctx.lineWidth = 1.6;
             ctx.beginPath();
-            ctx.arc(xAt(i), yAt(92), 8.5, 0, Math.PI * 2);
+            ctx.arc(xAt(i), yAt(chartMax * 0.92), 8.5, 0, Math.PI * 2);
             ctx.stroke();
           }
         });
@@ -3110,7 +3145,7 @@
       document.getElementById('torahToday').textContent = fmtDuration(torahToday) + ' / ' + fmtClock(torahGoal);
       const torahDayPct = goalPct(torahToday, torahGoal);
       document.getElementById('torahDayPctLabel').textContent = torahDayPct + '%';
-      document.getElementById('torahDayMeter').style.width = torahDayPct + '%';
+      document.getElementById('torahDayMeter').style.width = meterWidth(torahDayPct) + '%';
       const torahChallenge = challengeView(state.torah.streak, state.torah.best, state.torah.startedOn);
       document.getElementById('torahChallengeLabel').textContent = torahChallenge.label;
       document.getElementById('torahPctLabel').textContent = torahChallenge.value;
@@ -3133,7 +3168,7 @@
       document.getElementById('cyberToday').textContent = fmtDuration(cyberToday) + ' / 30m';
       const cyberDayPct = goalPct(cyberToday, CYBER_GOAL_SECONDS);
       document.getElementById('cyberDayPctLabel').textContent = cyberDayPct + '%';
-      document.getElementById('cyberDayMeter').style.width = cyberDayPct + '%';
+      document.getElementById('cyberDayMeter').style.width = meterWidth(cyberDayPct) + '%';
       const hours = (state.cyber.logs.reduce(function (a, b) { return a + logSeconds(b); }, 0) / 3600);
       document.getElementById('cyberTotalHours').textContent = (Math.round(hours * 100) / 100) + 'h';
       renderTimer('cyber');

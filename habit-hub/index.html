@@ -564,7 +564,7 @@
 
     <section id="tab-torah" class="card hidden">
       <h2>לימוד תורה <span>רצף קשיח</span></h2>
-      <p class="sub">90 יום ללא דילוג (יעד יומי: שעתיים). פספוס יום מאפס את הרצף.</p>
+      <p class="sub">90 יום ללא דילוג (יעד יומי: שעתיים). פספוס יום מאפס את הרצף. עד 02:00 בלילה הלימוד עדיין נחשב ליום הקודם.</p>
 
       <div class="stats">
         <div class="stat"><b id="torahStreak">0</b><span>רצף נוכחי</span></div>
@@ -1060,6 +1060,7 @@
     const TORAH_GOAL_SECONDS = 120 * 60;
     const CYBER_GOAL_SECONDS = 30 * 60;
     const SHORT_SESSION_SECONDS = 15;
+    const DAY_ROLLOVER_HOUR = 2;
     const TABS = ['today', 'home', 'torah', 'tefillot', 'eyes', 'cyber', 'diet', 'weight', 'sport', 'success', 'stats'];
     const PRAYERS = [
       { id: 'shacharit', label: 'שחרית' },
@@ -1163,11 +1164,14 @@
         timeZone: 'Asia/Jerusalem',
         year: 'numeric',
         month: '2-digit',
-        day: '2-digit'
+        day: '2-digit',
+        hour: '2-digit',
+        hourCycle: 'h23'
       }).formatToParts(new Date());
       const map = {};
       parts.forEach(function (p) { map[p.type] = p.value; });
       const d = new Date(Number(map.year), Number(map.month) - 1, Number(map.day), 12, 0, 0, 0);
+      if (Number(map.hour) < DAY_ROLLOVER_HOUR) d.setDate(d.getDate() - 1);
       d.setDate(d.getDate() + offsetDays);
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, '0');
